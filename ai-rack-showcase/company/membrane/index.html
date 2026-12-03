@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>膜淨材料｜公司研究</title>
+<meta name="description" content="膜淨材料（Mbranfiltra）公司研究：自製微過濾中空纖維膜、與明基透析合作的 Qflow 過濾器、競爭態勢與觀察指標。資料截至 2026 年 12 月。">
+<meta name="theme-color" content="#080b13">
+<!-- 主題：預設暗色；讀者切換過就記住（存在這台瀏覽器裡）。這段要放在最前面，畫面才不會先閃一下另一個主題 -->
+<script>
+  try { const saved = localStorage.getItem('membrane-theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch (e) { /* 無痕模式等情況讀不到，就用預設 */ }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"></noscript>
+<style>
+/* =====================================================================
+   ① 色票：暗色（預設）與亮色。改顏色只要改這兩段
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #080b13; --bg-2: #0c111c; --panel: #101726; --panel-2: #141d2f;
+  --ink: #edf3fa; --ink-2: #c6d3e2; --muted: #a7b6ca; --edge: #2b384d; --edge-2: #3a4c64;
+  --cyan: #8ce6ed; --violet: #c9b7ff; --amber: #f3ca84;
+  --cyan-bg: #112e34; --cyan-line: #315b61; --violet-bg: #2a2146; --violet-line: #51416e; --amber-bg: #382b1c; --amber-line: #735736;
+  --header-bg: #080b13f0; --shadow: 0 24px 62px #03060d75;
+  --hero-glow-1: #202544; --hero-glow-2: #102431; --grid-line: #88acf11b;
+  --stage-glow: #243451; --stage-ring: #90a5da31;
+  --primary-ink: #081820;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --header-h: 64px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f9; --bg-2: #eaeef4; --panel: #ffffff; --panel-2: #f7f9fc;
+  --ink: #121826; --ink-2: #2c3a4e; --muted: #536176; --edge: #d5dce6; --edge-2: #b9c4d3;
+  --cyan: #0b7480; --violet: #5b45b8; --amber: #9a5f05;
+  --cyan-bg: #e3f5f6; --cyan-line: #9fd3d8; --violet-bg: #efebfb; --violet-line: #c7bbef; --amber-bg: #fbf1df; --amber-line: #e6c58f;
+  --header-bg: #f3f5f9ee; --shadow: 0 20px 50px #1a28401f;
+  --hero-glow-1: #dfe5f7; --hero-glow-2: #dceff2; --grid-line: #3b5b9a14;
+  --stage-glow: #ffffff; --stage-ring: #5a72a83a;
+  --primary-ink: #ffffff;
+}
+
+/* =====================================================================
+   ② 基本
+   ===================================================================== */
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header-h) + 24px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.72 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--cyan); }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; border-radius: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h1, h2, h3 { line-height: 1.2; }
+p { overflow-wrap: anywhere; }
+.wrap { width: min(1216px, calc(100% - 80px)); margin-inline: auto; }
+.skip { position: absolute; left: .5rem; top: .5rem; z-index: 50; padding: .5rem 1rem; background: var(--panel); border: 1px solid var(--edge); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* =====================================================================
+   ③ 頂列：品牌（回到 AI 產業投資地圖）、段落導覽、主題切換、閱讀進度
+   ===================================================================== */
+.header { position: sticky; top: 0; z-index: 20; background: var(--header-bg); border-bottom: 1px solid var(--edge); -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); }
+.header-inner { min-height: var(--header-h); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; white-space: nowrap; }
+.brand-mark { display: grid; gap: 3px; width: 24px; height: 25px; border: 1px solid #84a1be; border-radius: 4px; align-content: center; padding: 4px; }
+.brand-mark i { background: #8198b5; height: 3px; }
+.brand-mark i:nth-child(2) { width: 125%; background: var(--cyan); }
+.brand small { font: 500 .72rem/1 var(--mono); letter-spacing: .08em; color: var(--muted); margin-left: .2rem; }
+.header-right { display: flex; align-items: center; gap: 1.3rem; min-width: 0; }
+.nav { display: flex; gap: 1.15rem; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.nav a[aria-current] { color: var(--cyan); }
+.theme-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .3rem .7rem; border: 1px solid var(--edge-2); border-radius: 999px; background: var(--panel); font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+.theme-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.theme-btn svg { width: 15px; height: 15px; }
+.rail { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; }
+.rail i { display: block; width: 0; height: 100%; background: var(--cyan); }
+
+/* =====================================================================
+   ④ 共用元件：小標、標籤、卡片、按鈕、展開細節、資料註腳
+   ===================================================================== */
+.eyebrow { font: 600 .8rem/1.55 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin: 0 0 .7rem; display: flex; align-items: center; gap: .6rem; }
+.eyebrow::before { content: ""; width: 19px; height: 1px; background: currentColor; }
+.mark { display: inline-flex; align-items: center; padding: .1rem .45rem; border-radius: 3px; color: var(--cyan); background: var(--cyan-bg); border: 1px solid var(--cyan-line); font-size: .78rem; font-weight: 700; white-space: nowrap; line-height: 1.6; vertical-align: .08em; }
+.mark.partner { color: var(--violet); background: var(--violet-bg); border-color: var(--violet-line); }
+.mark.watch { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+.mark.plain { color: var(--muted); background: transparent; border-color: var(--edge-2); }
+.card { border: 1px solid var(--edge); background: var(--panel); border-radius: 8px; padding: 1.05rem 1.1rem; }
+.card h3 { font-size: 1.14rem; margin: .5rem 0 .35rem; }
+.card p { color: var(--muted); font-size: .94rem; }
+.card p + p { margin-top: .55rem; }
+.card strong { color: var(--ink); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; background: var(--panel); color: var(--ink); border: 1px solid var(--edge-2); border-radius: 6px; padding: .45rem .9rem; font-weight: 600; font-size: .88rem; }
+.button:hover { color: var(--cyan); border-color: var(--cyan); }
+.button.primary { color: var(--primary-ink); background: var(--cyan); border-color: var(--cyan); }
+.button.primary:hover { color: var(--primary-ink); filter: brightness(1.08); }
+/* 由淺入深：每段先看結論，細節收在「看細節」裡 */
+.more { margin-top: .7rem; border-top: 1px dashed var(--edge); padding-top: .55rem; }
+.more summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none; font-size: .84rem; font-weight: 600; color: var(--cyan); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+"; display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 3px; font: 600 12px/1 var(--mono); }
+.more[open] summary::before { content: "−"; }
+.more[open] summary .when-closed, .more:not([open]) summary .when-open { display: none; }
+.more-body { margin-top: .6rem; color: var(--muted); font-size: .92rem; max-width: 60rem; }
+.more-body p + p, .more-body ul { margin-top: .5rem; }
+.more-body ul { padding-left: 1.15rem; }
+.more-body li + li { margin-top: .25rem; }
+.callout { border-left: 2px solid var(--cyan); border-radius: 0 6px 6px 0; padding: .85rem 1rem; background: var(--cyan-bg); color: var(--ink-2); margin: 1.1rem 0 0; }
+.callout strong { color: var(--cyan); margin-right: .45rem; }
+
+/* =====================================================================
+   ⑤ 主視覺：Qflow 捲動序列（Blender 渲染的連續圖）
+   ===================================================================== */
+.seq { position: relative; height: var(--seq-len, 380vh); border-bottom: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 78% 30%, var(--hero-glow-1) 0, transparent 55%), radial-gradient(ellipse at 62% 90%, var(--hero-glow-2) 0, transparent 56%), var(--bg); }
+.seq::before { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%);
+  background: repeating-linear-gradient(0deg, transparent 0 39px, var(--grid-line) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, var(--grid-line) 39px 40px); }
+.seq-sticky { position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); height: calc(100svh - var(--header-h)); }
+.seq-grid { height: 100%; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); align-items: center; gap: 2.2rem; }
+.seq-text { display: grid; align-content: center; min-height: 0; }
+.seq-text > * { grid-area: 1 / 1; }        /* 開場文字與分段說明疊在同一格，捲動時交替淡入淡出 */
+.seq-intro, .seq-steps { transition: opacity .45s ease, transform .45s ease; }
+.is-stepping .seq-intro { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+.seq-steps { opacity: 0; transform: translateY(14px); pointer-events: none; visibility: hidden; transition: opacity .45s ease, transform .45s ease, visibility 0s .45s; }
+.is-stepping .seq-steps { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+h1 { font-size: clamp(2.4rem, 4.9vw, 4.4rem); letter-spacing: -.05em; line-height: 1.08; margin: 0 0 1rem; font-weight: 900; }
+h1 span { display: block; color: var(--cyan); text-wrap: balance; }
+.lead { max-width: 31em; color: var(--ink-2); font-size: 1.04rem; }
+.action-row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.3rem; }
+.scroll-hint { margin-top: 1.6rem; display: flex; align-items: center; gap: .6rem; font: 500 .74rem/1 var(--mono); letter-spacing: .14em; color: var(--muted); }
+.scroll-hint i { width: 1px; height: 30px; background: linear-gradient(var(--cyan), transparent); animation: hint 1.8s ease-in-out infinite; }
+@keyframes hint { 0%, 100% { transform: scaleY(.4); transform-origin: top; } 50% { transform: scaleY(1); } }
+/* 分段說明：上面是第幾段＋標題＋一句話，下面是所有段落的小目錄 */
+.step-now { min-height: 12.5rem; }
+.step-count { font: 600 .8rem/1 var(--mono); letter-spacing: .12em; color: var(--violet); }
+.step-count b { color: var(--cyan); font-weight: 600; }
+.step-title { margin: .7rem 0 .55rem; font-size: clamp(1.6rem, 2.6vw, 2.3rem); letter-spacing: -.03em; line-height: 1.2; }
+.step-text { color: var(--ink-2); max-width: 30em; }
+.step-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: .1rem; border-left: 1px solid var(--edge); }
+.step-list li { padding: .3rem 0 .3rem .9rem; margin-left: -1px; border-left: 2px solid transparent; font-size: .88rem; color: var(--muted); transition: color .3s, border-color .3s; }
+.step-list li[aria-current] { color: var(--ink); border-left-color: var(--cyan); }
+.step-list li span { font-family: var(--mono); font-size: .76rem; margin-right: .6rem; opacity: .8; }
+.step-list li[hidden] { display: none; }
+/* 圖框 */
+.stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 4 / 3; max-height: calc(100% - 2rem); margin: auto; }
+.stage::before { content: ""; position: absolute; inset: 6%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, var(--stage-glow), transparent 66%); }
+.stage-ring { position: absolute; z-index: -1; inset: 18% 8%; border: 1px solid var(--stage-ring); border-radius: 50%; transform: rotate(-13deg); }
+.stage-ring.two { inset: 25% 16%; border-style: dashed; }
+.stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+.stage canvas { opacity: 0; transition: opacity .4s; }
+.stage.is-live canvas { opacity: 1; }
+.stage.is-live img { opacity: 0; transition: opacity 0s .4s; }
+.stage-note { position: absolute; left: 0; right: 0; bottom: -1.6rem; text-align: center; font-size: .76rem; color: var(--muted); }
+.stage-load { position: absolute; right: .4rem; top: .2rem; font: .72rem var(--mono); color: var(--muted); transition: opacity .4s; }
+.stage-load[data-done] { opacity: 0; }
+.seq-skip { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); font-size: .8rem; color: var(--muted); border-bottom: 1px dotted currentColor; }
+.seq-skip:not(:focus):not(:hover) { opacity: .75; }
+
+/* =====================================================================
+   ⑥ 內文各段
+   ===================================================================== */
+.section { padding: 64px 0; border-bottom: 1px solid var(--edge); }
+.section h2 { font-size: clamp(1.75rem, 3.3vw, 2.7rem); letter-spacing: -.035em; }
+.intro { color: var(--muted); max-width: 54rem; margin: .75rem 0 1.4rem; }
+.takeaway { font-size: 1.08rem; color: var(--ink-2); max-width: 52rem; margin: .8rem 0 1.4rem; }
+.takeaway strong { color: var(--ink); }
+.grid-2, .grid-3, .grid-4 { display: grid; gap: .8rem; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 一頁看懂：重點＋基本資料 */
+.keys { list-style: none; padding: 0; margin: 0; counter-reset: key; }
+.keys li { counter-increment: key; position: relative; padding: .95rem 1rem .95rem 3.1rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+.keys li + li { margin-top: .6rem; }
+.keys li::before { content: counter(key, decimal-leading-zero); position: absolute; left: 1rem; top: 1rem; font: 600 .82rem/1.6 var(--mono); color: var(--cyan); }
+.keys strong { display: block; margin-bottom: .15rem; text-wrap: balance; }
+.keys p { color: var(--muted); font-size: .94rem; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .55rem 1.1rem; padding: 1.1rem 1.15rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel-2); font-size: .93rem; }
+.facts dt { color: var(--muted); white-space: nowrap; }
+.facts dd { color: var(--ink); }
+.summary-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+/* 能力：從膜絲到驗證的四步 */
+.chain { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.chain .card { position: relative; }
+.chain .card.own { border-color: var(--cyan-line); background: linear-gradient(150deg, var(--cyan-bg), var(--panel) 70%); }
+.chain .card.co { border-color: var(--violet-line); background: linear-gradient(150deg, var(--violet-bg), var(--panel) 70%); }
+.chain .step-no { font: 600 .76rem/1 var(--mono); color: var(--muted); letter-spacing: .1em; }
+/* 競爭：桌機是表格，手機變成一列一張卡 */
+.matrix { border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.matrix table { width: 100%; border-collapse: collapse; text-align: left; }
+.matrix th, .matrix td { padding: .8rem .95rem; vertical-align: top; }
+.matrix thead th { background: var(--panel-2); font-size: .88rem; color: var(--ink-2); }
+.matrix tbody th, .matrix tbody td { border-top: 1px solid var(--edge); }
+.matrix tbody th { font-size: .95rem; min-width: 8.5rem; }
+.matrix tbody td { color: var(--muted); font-size: .91rem; }
+.matrix tbody tr.us { background: var(--cyan-bg); }
+.matrix td p + p { margin-top: .3rem; }
+.swot { margin-top: 1rem; }
+.swot h3 { font-size: 1rem; display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; }
+.swot ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .93rem; }
+.swot li + li { margin-top: .3rem; }
+/* 發展：三條路徑＋觀察指標 */
+.track .card { border-top: 2px solid var(--violet); }
+.track .card.go { border-top-color: var(--cyan); }
+.track .card.wait { border-top-color: var(--amber); }
+div.watch { margin-top: 1.2rem; }
+.watch table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.watch th, .watch td { text-align: left; padding: .6rem .8rem; border-top: 1px solid var(--edge); vertical-align: top; }
+.watch thead th { border-top: 0; color: var(--ink-2); font-size: .85rem; background: var(--panel-2); }
+.watch td { color: var(--muted); }
+/* 來源 */
+p, li, dd, td { text-wrap: pretty; }
+.nw { white-space: nowrap; }                 /* 數字和單位、型號不在中間斷行 */
+@media (min-width: 761px) and (max-width: 1040px) { .matrix tbody th { min-width: 0; } .matrix td { min-width: 6.5em; } }
+.legend-row { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; align-items: center; color: var(--muted); font-size: .88rem; margin-top: 1rem; }
+footer { padding: 1.4rem 0 2rem; color: var(--muted); font-size: .86rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 1.5rem; }
+
+/* =====================================================================
+   ⑦ 版面調整：平板、手機
+   ===================================================================== */
+@media (max-width: 1040px) {
+  .nav { display: none; }
+  .brand-mark { display: none; }
+  .brand::before { content: "←"; content: "←" / ""; color: var(--muted); font-weight: 400; }
+  .chain, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .wrap { width: calc(100% - 44px); }
+  .summary-grid, .grid-3 { grid-template-columns: 1fr; }
+}
+/* 直式畫面（手機、直放平板）：圖在上、文字在下 */
+@media (max-aspect-ratio: 7/8), (max-width: 760px) {
+  .seq-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.05fr) auto; gap: .6rem; align-items: stretch; padding-bottom: 1rem; }
+  .seq-figure { grid-row: 1; min-height: 0; display: grid; place-items: center; padding-top: .4rem; }
+  .seq-text { grid-row: 2; align-content: start; }
+  .stage { max-height: 100%; height: 100%; aspect-ratio: auto; }
+  .step-now { min-height: 0; }
+  .step-list { display: none; }
+  h1 { font-size: clamp(2rem, 8.4vw, 3rem); margin-bottom: .6rem; }
+  .lead { font-size: .97rem; }
+  .action-row { margin-top: .9rem; }
+  .scroll-hint { display: none; }
+  .stage-note { bottom: .1rem; font-size: .7rem; }          /* 直式：說明放在圖框裡的下緣，不壓到下面的文字 */
+  /* 直式：「跳過動畫」平常藏起來（手機直接往下滑就好），用鍵盤 Tab 到它時才出現在圖框右上角 */
+  .seq-skip { left: auto; right: 16px; top: .5rem; bottom: auto; transform: none; position: absolute; }
+  .seq-skip:not(:focus) { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
+}
+@media (max-width: 760px) {
+  :root { --header-h: 56px; }
+  .wrap { width: calc(100% - 32px); }
+  .brand small { display: none; }
+  .section { padding: 46px 0; }
+  .grid-2, .chain, .grid-4 { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: 1fr; gap: .1rem; }
+  .facts dd { margin-bottom: .55rem; }
+  .step-title { font-size: 1.45rem; margin: .45rem 0 .35rem; }
+  .step-text { font-size: .94rem; }
+  /* 表格改成一列一張卡，欄名放在每格前面 */
+  .matrix { border: 0; overflow: visible; }
+  .matrix table, .matrix tbody, .matrix tr, .matrix th, .matrix td { display: block; width: 100%; }
+  .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .matrix tbody tr { border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); margin-bottom: .7rem; overflow: hidden; }
+  .matrix tbody th { border-top: 0; background: var(--panel-2); }
+  .matrix tbody td { border-top: 1px solid var(--edge); }
+  .matrix tbody td::before { content: attr(data-label); display: block; font-size: .76rem; font-weight: 700; color: var(--ink-2); margin-bottom: .15rem; }
+  .watch table, .watch tbody, .watch tr, .watch td { display: block; width: 100%; }
+  .watch thead, .watch thead tr { display: block; border-top: 0; }
+  .watch thead th { display: block; padding: 0 0 .35rem; background: none; font-size: .85rem; }
+  .watch thead th + th { display: none; }
+  .watch thead:not(:has(.mark)) { display: none; }
+  .watch tr { border-top: 1px solid var(--edge); padding: .5rem 0; }
+  .watch td { border: 0; padding: .15rem 0; }
+  .watch td::before { content: attr(data-label) "："; color: var(--ink-2); font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scroll-hint i { animation: none; }
+  .seq-intro, .seq-steps, .stage canvas, .stage img { transition: none; }
+}
+/* 列印：一律用亮色、細節全部展開（JS 在列印前把細節打開） */
+@media print {
+  :root, :root[data-theme] { color-scheme: light;
+    --bg: #fff; --bg-2: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --ink-2: #222; --muted: #333; --edge: #bbb; --edge-2: #999;
+    --cyan: #0b5f69; --violet: #4b3a99; --amber: #7a4a00;
+    --cyan-bg: #fff; --cyan-line: #9fd3d8; --violet-bg: #fff; --violet-line: #c7bbef; --amber-bg: #fff; --amber-line: #e6c58f; }
+  .header, .seq-skip, .scroll-hint, .theme-btn, .action-row, .seq::before, .seq-steps, .stage-load, .stage-ring, .stage::before, .stage canvas { display: none !important; }
+  .seq { height: auto; background: none; }
+  .seq-sticky { position: static; height: auto; }
+  .seq-grid { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; padding: 0 0 1.5rem; }
+  .seq-text, .seq-figure { grid-row: 1; }
+  .seq-intro { opacity: 1 !important; transform: none !important; }
+  h1 { font-size: 2.3rem; }
+  .stage { height: auto; max-height: none; aspect-ratio: 4 / 3; }
+  .stage img, .stage.is-live img { opacity: 1; }
+  .more summary::before, .more summary .when-open { display: none !important; }
+  .more summary .when-closed { display: inline !important; }
+  .card, .keys li, .facts, .matrix tr, .watch tr, .callout { break-inside: avoid; }
+}
+/* =====================================================================
+   ⑧ 補充（膜淨頁）：句中標籤（公司說法／研究研判／待驗證）改為行內顯示，
+      避免撐高所在那一行；卡片頂端的標籤不受影響。未新增顏色，兩種主題通用
+   ===================================================================== */
+.takeaway .mark, .keys p .mark, .card p .mark, .facts dd .mark, .more-body .mark, .matrix td .mark, .watch td .mark, .swot li .mark, .callout .mark, .legend-row .mark { display: inline; line-height: 1; }
+
+/* 矮的橫向畫面（橫放手機、放大 200% 的視窗、矮筆電視窗）：圖文並排，圖依高度縮放，圖說放進圖框，「跳過動畫」移到右上 */
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .seq-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); grid-template-rows: none; align-items: center; gap: 1.2rem; padding-bottom: 0; }
+  .seq-text { grid-row: 1; grid-column: 1; align-content: center; }
+  .seq-figure { grid-row: 1; grid-column: 2; display: block; padding-top: 0; }
+  .stage { width: auto; max-width: 100%; height: calc(100svh - var(--header-h) - 2.5rem); max-height: none; aspect-ratio: 4 / 3; }
+  .stage-note { bottom: .1rem; font-size: .68rem; }
+  .seq-skip { left: auto; right: 16px; top: .5rem; bottom: auto; transform: none; }
+}
+/* 高度 520px 以下再壓縮文字：標題與段落編號不被頂列蓋住 */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .seq-intro .eyebrow { font-size: .7rem; margin-bottom: .3rem; }
+  h1 { font-size: clamp(1.5rem, 4.2vw, 2.2rem); margin-bottom: .4rem; }
+  .lead { font-size: .88rem; line-height: 1.55; }
+  .action-row { margin-top: .6rem; }
+  .scroll-hint, .step-list { display: none; }
+  .step-now { min-height: 0; }
+  .step-title { font-size: 1.25rem; margin: .35rem 0 .3rem; }
+  .step-text { font-size: .88rem; line-height: 1.55; }
+}
+/* 引註編號之間不斷行（字元連接符），避免最後一個 [N] 單獨掉到下一行 */
+.refs { font-size: .74em; color: var(--cyan); margin: 0 .25em 0 .2em; }   /* 文中的來源：短名稱，直接連到原始資料 */
+.refs::before { content: "["; }
+.refs::after { content: "]"; }
+.ref { color: inherit; white-space: nowrap; }
+a.ref { text-decoration: underline; text-decoration-color: var(--cyan-line); text-underline-offset: 2px; }
+a.ref:hover { color: var(--ink); text-decoration-color: currentColor; }
+.ref:not(:last-child)::after { content: "・"; display: inline-block; text-decoration: none; color: var(--muted); }   /* 分隔點不加底線；換行時留在行尾 */
+</style>
+<noscript><style>.seq { height: auto; } .scroll-hint, .theme-btn, .seq-skip { display: none; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#summary">跳到內容</a>
+
+<!-- ===================================================================
+     頂列
+     =================================================================== -->
+<header class="header">
+  <div class="wrap header-inner">
+    <!-- 回到 AI 產業投資地圖（3D 機櫃入口）：網址在最下面的 PAGE.portalUrl -->
+    <a class="brand" id="portalLink" href="../../index.html" title="回到 AI 產業投資地圖">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>AI 產業投資地圖<small>/ 膜淨材料</small>
+    </a>
+    <div class="header-right">
+      <nav class="nav" aria-label="段落">
+        <a href="#summary">一頁看懂</a>
+        <a href="#capability">核心能力</a>
+        <a href="#products">產品與合作</a>
+        <a href="#competition">競爭態勢</a>
+        <a href="#outlook">未來發展</a>
+      </nav>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切換為亮色主題">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <span id="themeLabel">亮色</span>
+      </button>
+    </div>
+  </div>
+  <div class="rail" aria-hidden="true"><i id="rail"></i></div>
+</header>
+
+<main>
+<!-- ===================================================================
+     主視覺：Qflow 捲動序列
+     每一段（li）用 data-from／data-to 指定對應的圖片張數範圍（第幾張到第幾張，從 0 開始）；
+     data-key 是「減少動態效果」時代表這一段的那一張。圖片設定在最下面的 SEQ。
+     =================================================================== -->
+<section class="seq" id="top" aria-label="Qflow 構造：從外觀到膜絲">
+  <div class="seq-sticky">
+    <div class="wrap seq-grid">
+      <div class="seq-text">
+        <div class="seq-intro">
+          <p class="eyebrow">公司研究 · 精密過濾 · <span id="pageDate">2026 年 12 月</span></p>
+          <h1>膜淨材料<span>自製中空纖維膜</span></h1>
+          <p class="lead">2019 年成立的台灣膜材公司，在桃園龍潭自製微過濾中空纖維膜，除了自有濾芯，也供膜給明基透析 Qflow 過濾器的客製系列。未上市、未上櫃，也未登錄興櫃；財務資料未公開。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://openapi.twse.com.tw/v1/opendata/t187ap03_L" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">證交所上市名單</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">櫃買上櫃名單</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">櫃買興櫃名單</a></span></p>
+          <div class="action-row">
+            <a class="button primary" href="#summary">一頁看懂</a>
+            <a class="button" href="#competition">看競爭態勢</a>
+          </div>
+          <p class="scroll-hint" aria-hidden="true"><i></i>向下捲動，拆開 Qflow</p>
+        </div>
+        <div class="seq-steps" aria-live="polite">
+          <div class="step-now">
+            <p class="step-count"><b id="stepNo">01</b> / <span id="stepTotal">05</span></p>
+            <h2 class="step-title" id="stepTitle"></h2>
+            <p class="step-text" id="stepText"></p>
+          </div>
+          <ol class="step-list" id="stepList">
+            <li data-from="0" data-to="16" data-key="15"><span>01</span><b>Qflow 外觀</b><p hidden>Qflow 由明基透析以 BenQ 品牌銷售；型錄照片中的實品標籤印有 mbranfiltra® mPES membrane（示意圖標籤已簡化），膜材來自膜淨。</p></li>
+            <li data-from="17" data-to="38" data-key="35"><span>02</span><b>拆開兩端</b><p hidden>端蓋與軸向、側向接頭屬模組封裝，型錄沒有寫明由哪一家負責。</p></li>
+            <li data-from="39" data-to="58" data-key="56"><span>03</span><b>膜淨膜絲束</b><p hidden>外殼內平行排列的 mPES 中空纖維膜絲是膜淨供應的部分；客製系列每支 126–450 根，內徑 300&nbsp;µm、外徑 500&nbsp;µm。</p></li>
+            <li data-from="59" data-to="75" data-key="75"><span>04</span><b>封裝端面</b><p hidden>膜絲末端以封膠固定，每根都是開口的中空管；進料沿膜面流過，小分子穿膜成為濾液。</p></li>
+            <li data-from="76" data-to="87" data-key="87"><span>05</span><b>膜材與成品分工</b><p hidden>膜淨提供膜材，成品由明基透析銷售，可搭配明基透析的 Qflow-Neo 自動化設備。</p></li>
+          </ol>
+        </div>
+      </div>
+      <figure class="seq-figure">
+        <div class="stage" id="stage">
+          <i class="stage-ring" aria-hidden="true"></i><i class="stage-ring two" aria-hidden="true"></i>
+          <picture><source media="screen and (max-width: 759px)" srcset="poster-m.webp" width="720" height="540"><img id="poster" src="poster-d.webp" width="1200" height="900" alt="Qflow 中空纖維切向流過濾模組的 Blender 渲染示意：透明圓管內是白色軸向膜絲束，兩端為透明端蓋與接頭，中段為標籤帶。"></picture>
+          <canvas id="seqCanvas" aria-hidden="true"></canvas>
+          <span class="stage-load" id="stageLoad" aria-hidden="true"></span>
+          <figcaption class="stage-note">示意：依 Qflow 型錄照片與規格以 Blender 建模渲染，比例目測</figcaption>
+        </div>
+      </figure>
+    </div>
+    <a class="seq-skip" href="#summary">跳過動畫</a>
+  </div>
+</section>
+
+<!-- ===================================================================
+     內文：一頁看懂 → 核心能力 → 產品與合作 → 競爭態勢 → 未來發展（來源以短名稱連結寫在句中）
+     =================================================================== -->
+<section class="section" id="summary">
+  <div class="wrap">
+    <p class="eyebrow">At a glance</p>
+    <h2>一頁看懂</h2>
+    <p class="takeaway"><strong>膜淨材料是 2019 年成立的台灣中空纖維膜材公司，自製膜絲、做自有濾芯，也供膜給明基透析的 Qflow 過濾器。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></strong>營收、產能與具名製程客戶未公開。</p>
+    <div class="summary-grid">
+      <ol class="keys">
+        <li><strong>能力：自己紡膜</strong><p>官網稱以 NTV-IPS 相轉換工藝紡製微過濾中空纖維膜，並提供封裝與水樣分析。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a></span></p></li>
+        <li><strong>產品：自製中空纖維膜，四條產品線</strong><p>生技 Qflow 客製系列（明基透析銷售，膜淨 mPES）、工業 MGN（PES）、家用濾芯與戶外合作產品。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/outdoor.php" title="戶外／急難隨身過濾水壺 · 膜淨官網">官網戶外應用</a></span></p></li>
+        <li><strong>競爭：規模與驗證差距大</strong><p>用膜淨膜的 Qflow 客製系列，規格表列單支 100–350&nbsp;cm²；中空纖維 TFF 國際大廠 Repligen 的型錄放大示意從 60&nbsp;cm² 到 12.8&nbsp;m²（KrosFlo Max），並逐支完整性測試。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/products/downstream-filtration/spectrum-hollow-fiber-filters" title="Spectrum Hollow Fiber Filters · Repligen">Repligen 中空纖維</a><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/Products/Hollow%20Fibers/DS_0144_0164_Hollow_Fiber_Datasheet_05Jan2024.pdf" title="Hollow Fiber Datasheet · Repligen，2024-01-05">Repligen 規格書</a></span></p></li>
+        <li><strong>未來：看放大與品質文件</strong><p>觀察點是用膜淨膜的 Qflow 能否放大到 Pilot／Process 規模，以及膜淨是否公開 ISO 證書。液冷是部門研究的延伸題，公司無公開動作。<span class="mark watch">待驗證</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></p></li>
+      </ol>
+      <dl class="facts">
+        <dt>公司</dt><dd>膜淨材料股份有限公司（Mbranfiltra）<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/" title="膜淨材料 mbranfiltra｜跨產業過濾解決方案 · 膜淨官網">官網首頁</a></span></dd>
+        <dt>成立</dt><dd>2019 年<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a></span></dd>
+        <dt>地點</dt><dd>工廠：桃園市龍潭區；登記：臺北市信義區<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/contact.php" title="合作洽詢與 OEM · 膜淨官網">官網洽詢</a></span></dd>
+        <dt>掛牌狀態</dt><dd>未上市、未上櫃、未登錄興櫃；財務資料未公開<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://openapi.twse.com.tw/v1/opendata/t187ap03_L" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">證交所上市名單</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">櫃買上櫃名單</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="上市公司基本資料、上櫃與興櫃公司基本資料 · 臺灣證券交易所、櫃買中心 OpenAPI，2026-12-02 查詢，名單中查無膜淨材料">櫃買興櫃名單</a></span></dd>
+        <dt>主要產品</dt><dd>微過濾中空纖維膜、MGN 工業濾芯、家用與戶外濾芯<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a></span></dd>
+        <dt>代表合作或客戶</dt><dd>明基透析（Qflow）、HME 百岳（戶外總代理）、黑熊學院（聯名水壺）<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/outdoor.php" title="戶外／急難隨身過濾水壺 · 膜淨官網">官網戶外應用</a></span></dd>
+        <dt>資料時間</dt><dd>截至 2026-12-02</dd>
+      </dl>
+    </div>
+    <p class="legend-row"><span><span class="mark plain">公司說法</span> 公司或合作方自述</span><span><span class="mark watch">研究研判</span> 推論</span><span><span class="mark watch">待驗證</span> 尚無公開證據</span><span>「部門研究」指〈薄膜產業深度研究〉（2026 年 10 月）<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></span></p>
+  </div>
+</section>
+
+<section class="section" id="capability">
+  <div class="wrap">
+    <p class="eyebrow">Capabilities</p>
+    <h2>核心能力</h2>
+    <p class="takeaway"><strong>膜淨的核心是自己做膜：官網稱有自有紡絲產線，並提供濾芯封裝與材料分析，膜絲也外供模組廠。</strong>公開的品質證據以單一樣品報告為主。</p>
+    <ol class="chain">
+      <li class="card own"><span class="step-no">01 · 成膜</span><h3>相轉換紡絲</h3><p>官網稱以 NTV-IPS 相轉換工藝鑄造不對稱孔隙，製成自我支撐的中空纖維膜；全稱與製程參數未公開。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></p></li>
+      <li class="card own"><span class="step-no">02 · 封裝</span><h3>客製濾芯</h3><p>膜絲可依設備需求封裝成不同尺寸濾芯，自有品牌 MGN 即為一例。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a></span></p></li>
+      <li class="card co"><span class="step-no">03 · 外供</span><h3>膜材 OEM</h3><p>膜絲供應給模組與濾筒製造商，納入對方產品；Qflow 屬此模式。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a></span></p></li>
+      <li class="card own"><span class="step-no">04 · 檢測</span><h3>分析與出廠測試</h3><p>有通孔孔徑分析儀與水質分析儀；MGN 每批出廠做 4 psi、30 秒漏測。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a></span></p></li>
+    </ol>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>材料：官網列出 PES、Nylon（親水）與 PVDF、PP（疏水）四種高分子，只有 PES 產品公開孔徑、pH 與溫度。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></li>
+          <li>產能：官網只寫「自有產線」，沒有紡絲線數、年產能或出貨量；部門研究依 2026 年募資簡報照片記載紡絲線在桃園。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+          <li>早期外部檢驗：SGS 報告（2020-10-23，樣品 MF02-M1）大腸桿菌除菌率 >99.9%；濾芯材料 ISO 10993-5 細胞毒性測試（2020-05）為 2 級／輕微（存活率降 22.2%），報告判定該條件下不具細胞毒性。兩者只適用受測樣品。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></li>
+          <li>合作方實驗室：明基透析科技 2026 年兩份挑戰測試，官網換算 LRV 約 8.6 與 8.8，其中 BDT-NT-260504 的委託客戶即膜淨。官網把這類報告列在「第三方檢驗結果」，獨立性不如外部機構。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/real/reports/pdf/benq-bdt-nt-260504-challenge-zh.pdf" title="測試報告 BDT-NT-260504 · 明基透析科技生物實驗室，2026-05-22">明基測試報告</a></span></li>
+          <li>界線：ISO 9001／13485 證書與 SDS 未公開；公司表明沒有病毒檢驗報告、不宣稱可去除病毒；醫療生技應用清單自註「不代表已有案例或驗證結果」。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/resources.php" title="案例、知識文章與展覽 · 膜淨官網">官網案例</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></li>
+          <li>流速：官網稱「除菌的同時保有高流速」，部門研究引數位時代（2026 年 7 月）報導稱流速約為市售產品 3 倍，兩者都沒有公開測試基準。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/" title="膜淨材料 mbranfiltra｜跨產業過濾解決方案 · 膜淨官網">官網首頁</a><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+          <li>研發：官網唯一提到的方向是「持續研究膜材孔徑調整」，沒有路線圖或時程。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="products">
+  <div class="wrap">
+    <p class="eyebrow">Products &amp; partners</p>
+    <h2>產品與合作</h2>
+    <p class="takeaway"><strong>自製中空纖維膜用在四條產品線（Qflow 標 mPES，MGN 與家用標 PES）；Qflow 由明基透析銷售，膜淨提供客製系列的膜材。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a></span></strong>各線營收比重未公開。</p>
+    <div class="grid-2">
+      <div class="card"><span class="mark partner">合作</span><h3>生技｜Qflow × 明基透析</h3><p>明基透析的中空纖維過濾器，用於切向流過濾（TFF）的純化、濃縮與透濾；確定採用膜淨 mPES（改質聚醚碸）膜的是客製系列。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></p><p>系統型錄標示客製系列 S100／S180／S350：孔徑 60 或 100 nm，面積 100／180／350 cm²。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a></span></p></div>
+      <div class="card"><span class="mark">自有品牌</span><h3>工業｜Mbranguard MGN</h3><p>PES 中空纖維濾芯，60／100／200 nm、1.8 m²、4–40°C（型錄 V1R1，2025-04）。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a></span></p><p>官網唯一的製程案例：未具名的台南原料藥廠以 0.2 µm 款做細菌過濾。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a></span></p></div>
+      <div class="card"><span class="mark">自有品牌</span><h3>家用｜濾芯</h3><p>0.2 µm PES 中空纖維濾芯，有套筒、橡實、複合與 10 吋標準型。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a></span></p></div>
+      <div class="card"><span class="mark partner">合作</span><h3>戶外｜CapGo、KUMA DRINK</h3><p>HME 百岳為台灣戶外總代理，首批 CapGo 四款；KUMA DRINK 是與黑熊學院聯名的淨水軟水壺。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/outdoor.php" title="戶外／急難隨身過濾水壺 · 膜淨官網">官網戶外應用</a></span></p></div>
+    </div>
+    <p class="callout"><strong>分工</strong>型錄沒有寫明誰負責封裝；部門研究判讀為膜材由膜淨、封裝與醫材製造由明基透析負責。兩家 2026 年 7 月在 BIO Asia–Taiwan 聯合展出。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/resources.php" title="案例、知識文章與展覽 · 膜淨官網">官網案例</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/real/partners/benq-dialysis-mbranfiltra-tff-poster.jpg" title="Discover the Future of TFF · 明基透析 × 膜淨 BIO Asia–Taiwan 海報，2026-07">BIO Asia 海報</a></span></p>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>Qflow 客製系列規格（系統型錄 p2）：膜絲內徑 300 µm、外徑 500 µm，每支 126／225／450 根；最大操作壓力 60 nm 款 30 psi、100 nm 款 26 psi。濾器型錄另列蒸汽滅菌（-ST）款。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>型錄流量 40–716 mL/min 標在剪切率 2000–10000/s 下；依膜絲數與內徑驗算，是循環流量，不是過濾處理量。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a></span></li>
+          <li>明基透析型錄稱 S180／S350 的 EV 回收率 >90%、蛋白去除效率 >90%，60 nm 款 EV 回收高於超高速離心；未說明樣品、條件與重複次數。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>型錄另列 Lab／Pilot／Process 標準系列（10 kDa–0.65 µm、0.003–3.4 m²）與 Qflow-Neo 自動化設備。標準系列未標膜材供應商，膜材來源未揭露。濾器型錄照片另見規格表未列的 L15-1（標籤 5000 cm²、60 nm，印 mbranfiltra® mPES membrane）。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>孔徑口徑：部門研究把膜淨代表產品寫成「200 nm mPES」；Qflow 型錄的客製系列只有 60／100 nm，200 nm 見於自有品牌 MGN，材質標 PES。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a></span></li>
+          <li>時間：濾器型錄 PDF 建於 2025 年 11 月、標籤製造日 2025-09-30，Qflow 資料在 2025 年下半年已成形；正式上市日未公開。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>工業型錄另有熔噴、摺疊、活性碳、濾袋與濾殼等品項，部分可能為代理或外購（活性碳濾芯型錄標「Made in Japan」）。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/products.php" title="中空纖維膜、濾芯與過濾設備 · 膜淨官網">官網產品</a></span></li>
+          <li>海外通路仍在找夥伴：2024 年 11 月越南、2025 年 6 月馬來西亞，官網沒有簽約紀錄。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/resources.php" title="案例、知識文章與展覽 · 膜淨官網">官網案例</a></span></li>
+          <li>獎項：CES 2022、2023 創新獎；拇指型隨身淨水器獲 2024 年台灣精品銀質獎。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/outdoor.php" title="戶外／急難隨身過濾水壺 · 膜淨官網">官網戶外應用</a></span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="competition">
+  <div class="wrap">
+    <p class="eyebrow">Competitive landscape</p>
+    <h2>競爭態勢</h2>
+    <p class="takeaway"><strong>生技線最直接的對手是 Repligen 的中空纖維 TFF，差距在規模與驗證文件。<span class="mark watch">研究研判</span></strong> 部門研究認為膜淨的著力點是孔徑客製與在地供應。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></p>
+    <div class="matrix">
+      <table>
+        <thead><tr><th scope="col">業者</th><th scope="col">對照的產品線</th><th scope="col">型態與規格</th><th scope="col">驗證與文件</th></tr></thead>
+        <tbody>
+          <tr class="us"><th scope="row">膜淨材料</th><td data-label="對照的產品線">Qflow、MGN、戶外濾芯</td><td data-label="型態與規格">Qflow 客製系列 60／100 nm、100–350 cm²；MGN 60–200 nm、1.8 m²<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a></span></td><td data-label="驗證與文件">MGN 每批漏測；其餘多為單一樣品檢驗，ISO 證書未公開<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></td></tr>
+          <tr><th scope="row">Repligen</th><td data-label="對照的產品線">生技 TFF</td><td data-label="型態與規格">中空纖維、平板卡匣與系統；3 kDa–0.65 µm，1 mL 到 1000 L 以上，放大示意從 60 cm² 到 12.8 m²<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/products/downstream-filtration/spectrum-hollow-fiber-filters" title="Spectrum Hollow Fiber Filters · Repligen">Repligen 中空纖維</a><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/Products/Hollow%20Fibers/DS_0144_0164_Hollow_Fiber_Datasheet_05Jan2024.pdf" title="Hollow Fiber Datasheet · Repligen，2024-01-05">Repligen 規格書</a><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/products/downstream-filtration/krosflo-tff-systems" title="KrosFlo TFF Systems · Repligen">Repligen KrosFlo</a></span></td><td data-label="驗證與文件">每支模組完整性測試並序號化，公開法規支援文件<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/products/downstream-filtration/spectrum-hollow-fiber-filters" title="Spectrum Hollow Fiber Filters · Repligen">Repligen 中空纖維</a><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/Products/Hollow%20Fibers/DS_0144_0164_Hollow_Fiber_Datasheet_05Jan2024.pdf" title="Hollow Fiber Datasheet · Repligen，2024-01-05">Repligen 規格書</a></span></td></tr>
+          <tr><th scope="row">Sartorius</th><td data-label="對照的產品線">生技 TFF</td><td data-label="型態與規格">中空纖維 TFF 已停產；主力為平板卡匣（含預滅菌一次性款），0.01–14 m²<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.sartorius.com/en/products/process-filtration/tangential-flow-filtration/hollow-fiber-tff" title="Hollow Fiber Membranes – TFF Filter Modules · Sartorius（停產公告）">Sartorius 中空纖維</a><a class="ref" target="_blank" rel="noopener" href="https://www.sartorius.com/en/products/process-filtration/tangential-flow-filtration/tff-cassettes" title="TFF Cassettes · Sartorius">Sartorius 卡匣</a></span></td><td data-label="驗證與文件">未查證</td></tr>
+          <tr><th scope="row">旭然國際</th><td data-label="對照的產品線">工業（MGN）</td><td data-label="型態與規格">薄膜濾芯：PTFE 10–200 nm、PES 摺疊 0.2–1.2 µm、親水 Nylon 66 0.1–5 µm<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.filtrafine.com.tw/membrane-series-filter-cartridge.htm" title="薄膜式濾心 · 旭然國際">旭然濾心</a></span></td><td data-label="驗證與文件">Class 1,000 以上無塵室生產，部分系列逐支測試<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.filtrafine.com.tw/membrane-series-filter-cartridge.htm" title="薄膜式濾心 · 旭然國際">旭然濾心</a></span></td></tr>
+          <tr><th scope="row">Sawyer</th><td data-label="對照的產品線">戶外（CapGo 等）</td><td data-label="型態與規格">Squeeze：0.1 µm 中空纖維膜<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.sawyer.com/product/squeeze-water-filter-system" title="Squeeze Water Filter System · Sawyer">Sawyer Squeeze</a></span></td><td data-label="驗證與文件">公司稱每支測試三次 <span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.sawyer.com/sawyer-standard" title="Sawyer Standard · Sawyer">Sawyer Standard</a></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2 swot">
+      <div class="card">
+        <h3>優勢</h3>
+        <ul>
+          <li>自有紡膜產線，膜絲可外供<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a></span></li>
+          <li>與明基透析合作，Qflow 已有型錄、設備與聯合展出<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/real/partners/benq-dialysis-mbranfiltra-tff-poster.jpg" title="Discover the Future of TFF · 明基透析 × 膜淨 BIO Asia–Taiwan 海報，2026-07">BIO Asia 海報</a></span></li>
+          <li>部門研究：台灣膜廠贏在價格、客製與就近服務，膜淨差異化在快速客製孔徑；官網只寫「持續研究膜材孔徑調整」<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>待補強</h3>
+        <ul>
+          <li>可判定用膜淨膜的 Qflow，規格表只列 100–350 cm² 客製系列；另有標籤印 mbranfiltra、規格表未列的 L15-1（5000 cm²）<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></li>
+          <li>品質證書與法規文件未公開；外部獨立檢驗只有 2020 年的單一樣品報告（SGS 除菌率、ISO 10993-5 細胞毒性），2023 年後多為合作方明基透析實驗室出具<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></li>
+          <li>唯一製程客戶未具名，產能未公開<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a></span></li>
+          <li>部門研究查無膜淨的膜專利<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+        </ul>
+      </div>
+    </div>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>Sartorius 產品頁公告中空纖維 TFF 停產，同站 EV 應用頁仍寫以中空纖維模組濃縮 EV；以停產公告為準。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.sartorius.com/en/products/process-filtration/tangential-flow-filtration/hollow-fiber-tff" title="Hollow Fiber Membranes – TFF Filter Modules · Sartorius（停產公告）">Sartorius 中空纖維</a><a class="ref" target="_blank" rel="noopener" href="https://www.sartorius.com/en/applications/cell-and-gene-therapy/gene-therapy/extracellular-vesicles" title="Extracellular Vesicles · Sartorius">Sartorius EV</a></span></li>
+          <li>部門研究判斷膜淨的主要對手是旭化成、Merck 等生醫膜材廠，差異化在快速客製孔徑；台灣未見本土平板卡匣 TFF，明基透析改走中空纖維。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+          <li>Repligen 也稱自家膜為 mPES，並稱其 100 kDa mPES 在 AAV9 UF/DF 的水通透率比競品 PS 膜高 3 倍；與膜淨的「3 倍流速」基準不同，不能互比。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.repligen.com/products/downstream-filtration/spectrum-hollow-fiber-filters" title="Spectrum Hollow Fiber Filters · Repligen">Repligen 中空纖維</a></span></li>
+          <li>Pall Ultipleat High Flow 為 1–100 µm 大流量摺疊濾芯，屬預過濾，與 60–200 nm 的 MGN 不在同一等級。<span class="mark watch">研究研判</span> MGN 型錄稱膜面積可達摺疊濾芯 2 倍，未附測試條件。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://shop.pall.com/us/en/products/large-format-filters/ultipleat-high-flow-liquid" title="Ultipleat High Flow Filter Cartridges · Pall">Pall 濾心</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a></span></li>
+          <li>部門研究的專利檢索不完整，建議以智慧局 GPSS 補查。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span> Qflow 沒有公開售價，價格優勢無法驗證。<span class="mark watch">研究研判</span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="outlook">
+  <div class="wrap">
+    <p class="eyebrow">Outlook</p>
+    <h2>未來發展</h2>
+    <p class="takeaway"><strong>公司公開的方向是「國際知名領航者」的願景、「要素品牌」（關鍵材料品牌）的使命與孔徑研究，都沒有時程或量化目標。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></strong>資料中心液冷是部門研究的延伸題，不是現行業務。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></p>
+    <div class="grid-3 track">
+      <div class="card go"><span class="mark">已有產品</span><h3>工業與消費濾芯</h3><p>MGN、家用與戶外產品已有型錄與通路；下一步看具名客戶與回購。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/industrial.php" title="工業製程過濾：濾芯、濾袋、殼體 · 膜淨官網">官網工業應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/outdoor.php" title="戶外／急難隨身過濾水壺 · 膜淨官網">官網戶外應用</a></span></p></div>
+      <div class="card"><span class="mark partner">已公開合作</span><h3>Qflow 生物製程</h3><p>部門研究認為這組合作的升級路徑是「放大量產」；規格表上可確認用膜淨膜的型號目前只到 350&nbsp;cm²。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></p></div>
+      <div class="card wait"><span class="mark watch">待驗證</span><h3>資料中心液冷</h3><p>部門研究建議薄膜業者從「流體保養」切入，未點名膜淨。官網查無液冷內容；MGN 標示 4–40°C，OCP（開放運算計畫）冷卻液指引的封閉迴路典型為 17–66°C，規格未對齊。<span class="mark watch">研究研判</span><span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/products/mbranguard-mgn-datasheet-v1r1.pdf" title="Mbranguard MGN Datasheet V1R1 · 膜淨材料，2025-04-08">MGN 規格書</a><a class="ref" target="_blank" rel="noopener" href="https://www.opencompute.org/wp-content/uploads/2026/10/OCP-PG25-Guidelines-V1.0.0.pdf" title="PG25 Guidelines, Revision 2.0（檔名為 V1.0.0） · Open Compute Project，2026-09">OCP PG25</a></span></p></div>
+    </div>
+    <div class="watch">
+      <table>
+        <thead><tr><th scope="col">觀察指標 <span class="mark watch">研究研判</span></th><th scope="col">目前狀態</th></tr></thead>
+        <tbody>
+          <tr><td data-label="觀察指標">用膜淨膜的 Qflow 放大到 Pilot／Process，出現具名 GMP 客戶</td><td data-label="目前狀態">只確認客製系列，照片中的 L15-1 未列規格；無具名客戶<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></td></tr>
+          <tr><td data-label="觀察指標">公開 ISO 9001／13485 證書或溶出物等法規文件</td><td data-label="目前狀態">官網寫「請依型號詢問」<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></td></tr>
+          <tr><td data-label="觀察指標">非合作方的獨立驗證</td><td data-label="目前狀態">2023 年後報告多由明基透析實驗室出具<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a></span></td></tr>
+          <tr><td data-label="觀察指標">產能、擴產或 2026 年募資結果</td><td data-label="目前狀態">未公開<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></td></tr>
+          <tr><td data-label="觀察指標">液冷：公布相容性與耐溫數據，或與 CDU（冷卻液分配單元）／槽體廠試點</td><td data-label="目前狀態">無公開動作 <span class="mark watch">待驗證</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="callout"><strong>主要風險</strong>Qflow 以 BenQ 品牌銷售，2026 年兩份除菌挑戰測試也由明基透析實驗室出具，合作條件未公開；產能、出貨與營收未公開，唯一製程客戶未具名。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/solutions/medical.php" title="醫療與生技過濾應用 · 膜淨官網">官網醫療應用</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/about.php" title="公司簡介｜成立於 2019 年 · 膜淨官網（about 頁）">官網簡介</a></span></p>
+    <details class="more">
+      <summary><span class="when-closed">看細節：主要風險</span><span class="when-open">收起：主要風險</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>證據力：性能數據多為型錄自述，濾器型錄 TRPS 圖的濾液數值與縱軸刻度不一致。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>出口管制：部門研究指出，依澳洲集團管制（台灣 2026 年 2 月修訂清單），掃流（切向流）過濾設備單件組件 ≥0.2 m² 須申請許可。客製 S 系列遠低於門檻，Pilot 部分型號、Process 型號與照片中的 L15-1 達門檻。<span class="mark watch">研究研判</span><span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-system-brochure.pdf" title="Qflow-Special Issue: Integrated TFF Solutions for Bioprocessing · 明基透析科技系統型錄，2026">Qflow 系統型錄</a><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/assets/docs/partners/benq-qflow-tff-filter-brochure.pdf" title="BenQ Qflow Hollow Fiber Filter · 明基透析科技濾器型錄，2025">Qflow 濾器型錄</a></span></li>
+          <li>PFAS：部門研究認為 PES／mPES 產品風險低；膜淨平台另有 PVDF 品項，不在該評估內。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/technology.php" title="NTV-IPS 相轉換工藝 · 膜淨官網">官網技術</a></span></li>
+          <li>資源分散：消費、工業、生技三線並進，2026 年公開活動多在運動與戶外；海外代理仍在尋找。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.mbranfiltra.com/tw/resources.php" title="案例、知識文章與展覽 · 膜淨官網">官網案例</a></span></li>
+        </ul>
+      </div>
+    </details>
+    <details class="more">
+      <summary><span class="when-closed">看細節：液冷延伸題</span><span class="when-open">收起：液冷延伸題</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>部門研究的路線（對薄膜業者的泛論）：0–6 個月依 OCP 指引做相容性測試，6–12 個月找槽體廠與 ODM 試點，12–24 個月爭取寫入系統商標準配置。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+          <li>部門研究：2026 年液冷主流仍是冷板；引 MarketsandMarkets 估 2026 年全球浸沒式冷卻約 7.4 億美元，各機構預測相差近五倍。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+          <li>OCP PG25 指引 Revision 2.0（2026-09）不再規定過濾型式與孔徑，封閉迴路典型操作溫度 17–66°C，常用拋棄式濾材表列 PP、聚酯與玻璃微纖維（註明非完整清單），並提醒過細過濾可能濾掉消泡劑；過濾業者 Cool Filtration、PFX Group 列名貢獻者。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.opencompute.org/wp-content/uploads/2026/10/OCP-PG25-Guidelines-V1.0.0.pdf" title="PG25 Guidelines, Revision 2.0（檔名為 V1.0.0） · Open Compute Project，2026-09">OCP PG25</a></span></li>
+          <li>OCP 元件相容性測試指引 v1.5（2026-06）：單相流體熱浸泡 80°C、14 天，只是指引、不構成認證。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.opencompute.org/documents/ocp-component-compatibility-testing-guidelines-v1-5-final-june-5-2026-pdf/" title="Component Compatibility Testing Guidelines v1.5 · Open Compute Project，2026-06">OCP 相容性測試</a></span></li>
+          <li>部門研究提醒，浸沒式已有流體回收與多級過濾專利，開案前需做 FTO 分析。<span class="refs"><span class="ref" title="〈薄膜產業深度研究〉 · 部門研究，2026 年 10 月，內部資料">部門研究</span></span></li>
+        </ul>
+      </div>
+    </details>
+    <details class="more">
+      <summary><span class="when-closed">看細節：資料缺口</span><span class="when-open">收起：資料缺口</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>財務：營收、毛利、資本額、股東，以及 2026 年募資的金額與用途。</li>
+          <li>產能與營收結構：紡絲線數、年產能、良率；各產品線與自製、代理品項的比重。</li>
+          <li>明基透析合作條款：獨家性、供膜量、價格、合約期與封裝分工；標準系列是否用膜淨膜。</li>
+          <li>客戶與法規：具名生技或製藥客戶、Qflow 出貨量；ISO 證書、可萃取物與溶出物文件。</li>
+          <li>智財與市場：專利數、NTV-IPS 的保護方式；中空纖維 TFF 市場規模與售價。</li>
+          <li>液冷：膜材耐溫、冷卻液相容性、壓降與壽命數據。</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>AI 產業投資地圖 · 膜淨材料公司研究 · <span id="footDate">2026 年 12 月</span></span>
+    <span>內容僅供內部研究參考，不構成投資建議；來源連結查閱於 2026 年 12 月。公司說法以標籤註明，未經獨立驗證。</span>
+  </div>
+</footer>
+
+<script>
+/* #####################################################################
+   設定（通常只需要改這裡）
+   ##################################################################### */
+const PAGE = {
+  portalUrl: '../../index.html',          // 左上角「AI 產業投資地圖」連回 3D 入口網頁（同一個 repo 往上兩層）
+};
+/* 主視覺的連續圖：Blender 算好的圖片，檔名 q-000.webp、q-001.webp……
+   desktop＝桌機用（大張）、mobile＝手機用（小張）；count＝總張數 */
+const SEQ = {
+  count: 88,
+  desktop: (i) => (i === 0 ? 'poster-d.webp' : `frames/d/q-${String(i).padStart(3, '0')}.webp`),      // 第 0 張就是封面圖，不重複下載
+  mobile: (i) => (i === 0 ? 'poster-m.webp' : `frames/m/q-${String(i).padStart(3, '0')}.webp`),
+  damping: 7,                              // 捲動後畫面追上的速度（越大越跟手）
+  warp: [[0, 0], [0.75, 76], [0.93, 84], [1, 87]],      // 第 76–84 張從特寫拉回全景，變化大，多給一些捲動距離
+};
+
+/* #####################################################################
+   以下是程式
+   ##################################################################### */
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;   // 減少動態或省流量：每段只載、只顯示一張代表圖
+$('#portalLink').href = PAGE.portalUrl;
+
+/* ---- 主題切換 ---- */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const light = theme === 'light';
+  $('#themeBtn').setAttribute('aria-label', light ? '切換為暗色主題' : '切換為亮色主題');
+  $('#themeLabel').textContent = light ? '暗色' : '亮色';
+  document.querySelector('meta[name="theme-color"]').content = light ? '#f3f5f9' : '#080b13';
+}
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+$('#themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  try { localStorage.setItem('membrane-theme', next); } catch (e) { /* 存不了就只在這次有效 */ }
+});
+
+/* ---- 頂列：目前在哪一段、閱讀進度 ---- */
+const navLinks = [...document.querySelectorAll('.nav a')];
+const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href')));
+function updateHeader() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#rail').style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+  const line = innerHeight * 0.35;
+  let current = -1;
+  sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) current = i; });
+  navLinks.forEach((a, i) => (i === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+}
+
+/* ---- 主視覺：捲動 → 第幾張圖 ---- */
+const seqEl = $('#top'), stage = $('#stage'), canvas = $('#seqCanvas'), ctx = canvas.getContext('2d');
+const steps = [...document.querySelectorAll('#stepList li')].map((li) => ({
+  el: li, from: +li.dataset.from, to: +li.dataset.to, key: +li.dataset.key,
+  title: li.querySelector('b').textContent, text: li.querySelector('p').textContent,
+}));
+$('#stepTotal').textContent = String(steps.length).padStart(2, '0');
+const frames = new Array(SEQ.count).fill(null);      // 已載入的圖（Image）
+let loaded = 0, failed = 0, total = SEQ.count, target = 0, shown = 0, drawn = -1, activeStep = -1, visible = true, lastT = 0;
+const useMobile = () => Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600 || innerWidth < 760 || navigator.connection?.saveData;   // 手機（直放或橫放）用小張
+let src = useMobile() ? SEQ.mobile : SEQ.desktop;
+
+function loadOrder() {                               // 先載每一段的代表圖，再依序補齊其他張
+  const order = [0, ...steps.map((s) => s.key)];
+  if (!REDUCED) for (let step = 8; step >= 1; step = Math.floor(step / 2)) for (let i = 0; i < SEQ.count; i += step) order.push(i);
+  return [...new Set(order)].filter((i) => i >= 0 && i < SEQ.count);
+}
+function loadFrames() {
+  const queue = loadOrder();
+  total = queue.length;
+  const giveUp = Math.min(6, total - 1);   // 減少動態時只有封面＋各段代表圖，全部失敗也要收起
+  let busy = 0;
+  const next = () => {
+    while (busy < 6 && queue.length) {
+      const i = queue.shift();
+      const img = new Image();
+      img.decoding = 'async';
+      busy++;
+      img.onload = () => { frames[i] = img; loaded++; busy--; if (i === 0) stage.classList.add('is-live'); progressText(); drawn = -1; next(); };
+      img.onerror = () => { failed++; busy--; if (loaded <= 1 && failed >= giveUp) { queue.length = 0; total = loaded + failed + busy; seqEl.style.height = 'auto'; document.querySelectorAll('.scroll-hint, .seq-skip').forEach((e) => { e.style.display = 'none'; }); } progressText(); next(); };   // 前 6 張都失敗就停，不再逐張重試
+      img.src = src(i);
+    }
+  };
+  next();
+}
+function progressText() {
+  const el = $('#stageLoad');
+  if (loaded + failed >= total) { el.dataset.done = ''; el.textContent = ''; }
+  else el.textContent = `載入 ${Math.round((loaded / total) * 100)}%`;
+}
+function nearestLoaded(i) {
+  for (let d = 0; d < SEQ.count; d++) {
+    if (frames[i - d]) return i - d;
+    if (frames[i + d]) return i + d;
+  }
+  return -1;
+}
+function sizeCanvas() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
+  drawn = -1;
+}
+function draw(i) {
+  const k = nearestLoaded(i);
+  if (k < 0 || k === drawn) return;
+  const img = frames[k], cw = canvas.width, ch = canvas.height;
+  const s = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+  const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  const x = (cw - w) / 2, y = (ch - h) / 2;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(img, x, y, w, h);
+  // 圖片四邊淡出：特寫時物件會超出圖框，不淡出會在頁面中間留下硬切邊
+  ctx.globalCompositeOperation = 'destination-in';
+  const near = SEQ.wideFade ? Math.max(0, 1 - Math.min(...SEQ.wideFade.map((c) => Math.abs(k - c))) / 6) : 0;
+  const fx = 0.06 + 0.12 * near, fy = 0.12 + 0.1 * near;
+  for (const [x0, y0, x1, y1, f] of [[x, 0, x + w, 0, fx], [0, y, 0, y + h, fy]]) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(f, '#000'); g.addColorStop(1 - f, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  drawn = k;
+}
+function seqProgress() {
+  const r = seqEl.getBoundingClientRect();
+  const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'));
+  return clamp((hh - r.top) / Math.max(1, r.height - (innerHeight - hh) - innerHeight * 0.3));   // 最後 0.3 屏停在最後一張：畫面追上後圖框才鬆開
+}
+function setStep(i) {
+  if (i === activeStep) return;
+  activeStep = i;
+  steps.forEach((s, k) => (k === i ? s.el.setAttribute('aria-current', 'step') : s.el.removeAttribute('aria-current')));
+  const s = steps[i];
+  $('#stepNo').textContent = String(i + 1).padStart(2, '0');
+  $('#stepTitle').textContent = s.title;
+  $('#stepText').textContent = s.text;
+}
+/* 捲動位置 → 第幾張圖。SEQ.warp 可以讓畫面變化大的片段多分到一些捲動距離：[[捲動比例, 第幾張], …]，沒寫就平均分配 */
+function frameAt(p) {
+  const w = SEQ.warp || [[0, 0], [1, SEQ.count - 1]];
+  for (let i = 1; i < w.length; i++) {
+    const [p0, f0] = w[i - 1], [p1, f1] = w[i];
+    if (p <= p1) return f0 + ((f1 - f0) * (p - p0)) / Math.max(1e-6, p1 - p0);
+  }
+  return SEQ.count - 1;
+}
+function tick(now) {
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000);
+  lastT = now;
+  const p = seqProgress();
+  seqEl.classList.toggle('is-stepping', p > 0.035 && !(loaded <= 1 && failed > 0));   // 連續圖載不到時留在開場文字，不顯示對不上畫面的分段說明
+  target = frameAt(p);
+  const stepIndex = Math.max(0, steps.findIndex((s) => target <= s.to + 0.5));
+  setStep(stepIndex === -1 ? steps.length - 1 : stepIndex);
+  if (REDUCED) shown = seqEl.classList.contains('is-stepping') ? steps[activeStep].key : 0;   // 減少動態：開場維持封面，之後每一段只顯示一張代表圖
+  else shown += (target - shown) * (1 - Math.exp(-SEQ.damping * dt));
+  draw(Math.round(clamp(shown, 0, SEQ.count - 1)));
+  updateHeader();
+  if (visible || Math.abs(target - shown) > 0.05) requestAnimationFrame(tick);
+  else lastT = 0;
+}
+document.querySelector('.seq-intro').addEventListener('focusin', () => { if (seqEl.classList.contains('is-stepping')) scrollTo(0, 0); });
+new IntersectionObserver((entries) => {
+  visible = entries[0].isIntersecting;
+  if (visible && !lastT) requestAnimationFrame(tick);
+}).observe(seqEl);
+addEventListener('scroll', () => { if (!visible) updateHeader(); }, { passive: true });
+addEventListener('resize', () => { sizeCanvas(); updateHeader(); });
+new ResizeObserver(sizeCanvas).observe(stage);
+sizeCanvas();
+let framesStarted = false;
+const startFrames = () => { if (!framesStarted) { framesStarted = true; loadFrames(); } };
+if (document.readyState === 'complete') startFrames(); else { addEventListener('load', startFrames, { once: true }); setTimeout(startFrames, 2500); }   // 等頁面載完再抓連續圖；字型網站慢、load 遲遲不來時最多等 2.5 秒
+setStep(0);
+updateHeader();
+requestAnimationFrame(tick);
+
+/* ---- 列印前把「看細節」全部打開 ---- */
+addEventListener('beforeprint', () => document.querySelectorAll('details').forEach((d) => (d.dataset.wasOpen = d.open, d.open = true)));
+addEventListener('afterprint', () => document.querySelectorAll('details').forEach((d) => (d.open = d.dataset.wasOpen === 'true')));
+
+/* ---- 外部連結一律開新分頁 ---- */
+document.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+</script>
+</body>
+</html>

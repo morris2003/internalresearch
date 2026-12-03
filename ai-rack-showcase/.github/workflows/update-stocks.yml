@@ -1,0 +1,91 @@
+# 每天早上自動更新股價（data/stocks.json）
+#
+# 做的事：執行 scripts/update-stocks.mjs → 檔案有變動才提交並推回儲存庫。
+# 也可以到儲存庫的 Actions 頁面，選「更新股價」→「Run workflow」手動執行一次。
+#
+# 前提：儲存庫的 Settings → Pages → Source 必須選「Deploy from a branch」。
+#   • 網頁只讀 data/stocks.json。選這個設定時，網站的內容就是分支上的檔案，
+#     這裡推上去的新資料才會出現在網站上。
+#   • 這一點還沒有在真正的儲存庫上驗證過。第一次跑出新的提交之後，請打開
+#     https://<帳號>.github.io/<儲存庫名稱>/data/stocks.json，確認 updatedAt 變成新的時間。
+#   • Source 如果選的是「GitHub Actions」：GitHub 規定，工作流程自己推送的提交不會再啟動
+#     其他工作流程，網站就不會跟著更新。
+#
+# 亮紅燈（執行失敗）代表需要看一下：打開那一次執行的摘要頁，上面有結果表格和原因。
+
+name: 更新股價
+
+on:
+  schedule:
+    # cron 的時間是 UTC：23:40 UTC ＝ 台北時間隔天早上 07:40，每天一次。
+    # • 為什麼不設在整點 08:00：整點是 GitHub 最忙的時候，排程常被延後幾十分鐘，偶爾還會被跳過。
+    #   提早到 07:40 並避開整點，資料大約在 08:00 前後就位。
+    # • 早上抓到的是「前一個交易日」的資料；
+    #   週末、假日資料不會變，程式就不會改檔案，也不會有新的提交。
+    - cron: '40 23 * * *'
+    # 備用時段（先關著）：週一到週五台北時間 18:40，收盤之後再抓一次。
+    # 如果發現興櫃股票的價格在早上那一次一直沒有更新，把下一行開頭的「#」刪掉就會啟用。
+    #- cron: '40 10 * * 1-5'
+  workflow_dispatch:
+
+# 需要寫入權限，才能把更新後的 data/stocks.json 推回儲存庫
+permissions:
+  contents: write
+
+# 同一時間只跑一個（手動執行剛好撞上排程時，後到的會排隊等前一個做完）
+concurrency:
+  group: update-stocks
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: 抓取股價並提交
+    runs-on: ubuntu-latest
+    # 正常一分鐘內做完；交易所很慢時程式會自己重試，最久約 7 分鐘
+    timeout-minutes: 15
+    steps:
+      - name: 取出儲存庫
+        uses: actions/checkout@v7
+
+      - name: 安裝 Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # 程式不需要安裝任何套件。
+      # 部分來源失敗時，程式會沿用舊資料並正常結束，抓得到的資料照樣往下提交；
+      # 需不需要人來看，由最後一步「需要檢查時亮紅燈」決定。
+      # 只有「全部抓不到、又沒有舊資料」、設定讀不到或程式出錯時，這一步才會直接失敗（紅燈）。
+      - name: 抓取最新股價
+        id: update
+        run: node scripts/update-stocks.mjs
+
+      - name: 有變動才提交
+        env:
+          # 資料日，例如 2026-12-01；各檔的資料日不同時是一段範圍，例如 11-30～12-01
+          DATA_DATE: ${{ steps.update.outputs.data_date }}
+        run: |
+          git add data/stocks.json
+          if git diff --cached --quiet; then
+            echo "data/stocks.json 沒有變動，不需要提交。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(data): 更新股價（資料日 ${DATA_DATE:-未知}）"
+          # 這幾十秒內如果剛好有人推了新的修改，先接在它後面再推，避免推送被拒絕。
+          # -X theirs：萬一對方也改了 data/stocks.json，以這次剛抓到的版本為準，不會卡在衝突。
+          git pull --rebase -X theirs
+          git push
+
+      # GitHub 只在執行失敗（紅燈）時寄信通知。
+      # 程式回報「需要檢查」（有來源完全抓不到，或有股價超過 10 天沒更新）時，在這裡故意讓這次執行失敗。
+      # 這一步排在提交之後：抓得到的新資料已經存好了，紅燈只是提醒，不會讓資料少更新。
+      - name: 需要檢查時亮紅燈
+        if: steps.update.outputs.needs_attention == 'true'
+        env:
+          ATTENTION_REASON: ${{ steps.update.outputs.attention_reason }}
+        run: |
+          REASON="${ATTENTION_REASON:-原因請看摘要頁}"
+          echo "::error::股價資料需要檢查：${REASON}。抓得到的資料已經照常更新；詳細情況請看這次執行的摘要頁。"
+          exit 1

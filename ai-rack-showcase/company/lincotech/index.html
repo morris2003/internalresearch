@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>凌嘉科技（3644）｜公司研究</title>
+<meta name="description" content="凌嘉科技（3644，興櫃）公司研究：真空濺鍍與電漿蝕刻設備商，產品 CORONA、MUSCA、PISCES，競爭對手、成長三支箭與觀察指標。">
+<meta name="theme-color" content="#080b13">
+<!-- 主題：預設暗色；讀者切換過就記住（存在這台瀏覽器裡）。這段要放在最前面，畫面才不會先閃一下另一個主題 -->
+<script>
+  try { const saved = localStorage.getItem('membrane-theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch (e) { /* 無痕模式等情況讀不到，就用預設 */ }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"></noscript>
+<style>
+/* =====================================================================
+   ① 色票：暗色（預設）與亮色。改顏色只要改這兩段
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #080b13; --bg-2: #0c111c; --panel: #101726; --panel-2: #141d2f;
+  --ink: #edf3fa; --ink-2: #c6d3e2; --muted: #a7b6ca; --edge: #2b384d; --edge-2: #3a4c64;
+  --cyan: #8ce6ed; --violet: #c9b7ff; --amber: #f3ca84;
+  --cyan-bg: #112e34; --cyan-line: #315b61; --violet-bg: #2a2146; --violet-line: #51416e; --amber-bg: #382b1c; --amber-line: #735736;
+  --header-bg: #080b13f0; --shadow: 0 24px 62px #03060d75;
+  --hero-glow-1: #202544; --hero-glow-2: #102431; --grid-line: #88acf11b;
+  --stage-glow: #243451; --stage-ring: #90a5da31;
+  --primary-ink: #081820;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --header-h: 64px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f9; --bg-2: #eaeef4; --panel: #ffffff; --panel-2: #f7f9fc;
+  --ink: #121826; --ink-2: #2c3a4e; --muted: #536176; --edge: #d5dce6; --edge-2: #b9c4d3;
+  --cyan: #0b7480; --violet: #5b45b8; --amber: #9a5f05;
+  --cyan-bg: #e3f5f6; --cyan-line: #9fd3d8; --violet-bg: #efebfb; --violet-line: #c7bbef; --amber-bg: #fbf1df; --amber-line: #e6c58f;
+  --header-bg: #f3f5f9ee; --shadow: 0 20px 50px #1a28401f;
+  --hero-glow-1: #dfe5f7; --hero-glow-2: #dceff2; --grid-line: #3b5b9a14;
+  --stage-glow: #ffffff; --stage-ring: #5a72a83a;
+  --primary-ink: #ffffff;
+}
+
+/* =====================================================================
+   ② 基本
+   ===================================================================== */
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header-h) + 24px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.72 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--cyan); }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; border-radius: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h1, h2, h3 { line-height: 1.2; }
+p { overflow-wrap: anywhere; }
+.wrap { width: min(1216px, calc(100% - 80px)); margin-inline: auto; }
+.skip { position: absolute; left: .5rem; top: .5rem; z-index: 50; padding: .5rem 1rem; background: var(--panel); border: 1px solid var(--edge); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* =====================================================================
+   ③ 頂列：品牌（回到 AI 產業投資地圖）、段落導覽、主題切換、閱讀進度
+   ===================================================================== */
+.header { position: sticky; top: 0; z-index: 20; background: var(--header-bg); border-bottom: 1px solid var(--edge); -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); }
+.header-inner { min-height: var(--header-h); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; white-space: nowrap; }
+.brand-mark { display: grid; gap: 3px; width: 24px; height: 25px; border: 1px solid #84a1be; border-radius: 4px; align-content: center; padding: 4px; }
+.brand-mark i { background: #8198b5; height: 3px; }
+.brand-mark i:nth-child(2) { width: 125%; background: var(--cyan); }
+.brand small { font: 500 .72rem/1 var(--mono); letter-spacing: .08em; color: var(--muted); margin-left: .2rem; }
+.header-right { display: flex; align-items: center; gap: 1.3rem; min-width: 0; }
+.nav { display: flex; gap: 1.15rem; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.nav a[aria-current] { color: var(--cyan); }
+.theme-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .3rem .7rem; border: 1px solid var(--edge-2); border-radius: 999px; background: var(--panel); font-size: .82rem; color: var(--ink-2); white-space: nowrap; }
+.theme-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.theme-btn svg { width: 15px; height: 15px; }
+.rail { position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; }
+.rail i { display: block; width: 0; height: 100%; background: var(--cyan); }
+
+/* =====================================================================
+   ④ 共用元件：小標、標籤、卡片、按鈕、展開細節、資料註腳
+   ===================================================================== */
+.eyebrow { font: 600 .8rem/1.55 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin: 0 0 .7rem; display: flex; align-items: center; gap: .6rem; }
+.eyebrow::before { content: ""; width: 19px; height: 1px; background: currentColor; }
+.mark { display: inline-flex; align-items: center; padding: .1rem .45rem; border-radius: 3px; color: var(--cyan); background: var(--cyan-bg); border: 1px solid var(--cyan-line); font-size: .78rem; font-weight: 700; white-space: nowrap; line-height: 1.6; vertical-align: .08em; }
+.mark.partner { color: var(--violet); background: var(--violet-bg); border-color: var(--violet-line); }
+.mark.watch { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-line); }
+.mark.plain { color: var(--muted); background: transparent; border-color: var(--edge-2); }
+.card { border: 1px solid var(--edge); background: var(--panel); border-radius: 8px; padding: 1.05rem 1.1rem; }
+.card h3 { font-size: 1.14rem; margin: .5rem 0 .35rem; }
+.card p { color: var(--muted); font-size: .94rem; }
+.card p + p { margin-top: .55rem; }
+.card strong { color: var(--ink); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; background: var(--panel); color: var(--ink); border: 1px solid var(--edge-2); border-radius: 6px; padding: .45rem .9rem; font-weight: 600; font-size: .88rem; }
+.button:hover { color: var(--cyan); border-color: var(--cyan); }
+.button.primary { color: var(--primary-ink); background: var(--cyan); border-color: var(--cyan); }
+.button.primary:hover { color: var(--primary-ink); filter: brightness(1.08); }
+/* 由淺入深：每段先看結論，細節收在「看細節」裡 */
+.more { margin-top: .7rem; border-top: 1px dashed var(--edge); padding-top: .55rem; }
+.more summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none; font-size: .84rem; font-weight: 600; color: var(--cyan); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+"; display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 3px; font: 600 12px/1 var(--mono); }
+.more[open] summary::before { content: "−"; }
+.more[open] summary .when-closed, .more:not([open]) summary .when-open { display: none; }
+.more-body { margin-top: .6rem; color: var(--muted); font-size: .92rem; max-width: 60rem; }
+.more-body p + p, .more-body ul { margin-top: .5rem; }
+.more-body ul { padding-left: 1.15rem; }
+.more-body li + li { margin-top: .25rem; }
+.callout { border-left: 2px solid var(--cyan); border-radius: 0 6px 6px 0; padding: .85rem 1rem; background: var(--cyan-bg); color: var(--ink-2); margin: 1.1rem 0 0; }
+.callout strong { color: var(--cyan); margin-right: .45rem; }
+
+/* =====================================================================
+   ⑤ 主視覺：CORONA 捲動序列（Blender 渲染的連續圖）
+   ===================================================================== */
+.seq { position: relative; height: var(--seq-len, 380vh); border-bottom: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 78% 30%, var(--hero-glow-1) 0, transparent 55%), radial-gradient(ellipse at 62% 90%, var(--hero-glow-2) 0, transparent 56%), var(--bg); }
+.seq::before { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%);
+  background: repeating-linear-gradient(0deg, transparent 0 39px, var(--grid-line) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, var(--grid-line) 39px 40px); }
+.seq-sticky { position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); height: calc(100svh - var(--header-h)); }
+.seq-grid { height: 100%; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); align-items: center; gap: 2.2rem; }
+.seq-text { display: grid; align-content: center; min-height: 0; }
+.seq-text > * { grid-area: 1 / 1; }        /* 開場文字與分段說明疊在同一格，捲動時交替淡入淡出 */
+.seq-intro, .seq-steps { transition: opacity .45s ease, transform .45s ease; }
+.is-stepping .seq-intro { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+.seq-steps { opacity: 0; transform: translateY(14px); pointer-events: none; visibility: hidden; transition: opacity .45s ease, transform .45s ease, visibility 0s .45s; }
+.is-stepping .seq-steps { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+h1 { font-size: clamp(2.4rem, 4.9vw, 4.4rem); letter-spacing: -.05em; line-height: 1.08; margin: 0 0 1rem; font-weight: 900; }
+h1 span { display: block; color: var(--cyan); text-wrap: balance; word-break: keep-all; }
+.lead { max-width: 31em; color: var(--ink-2); font-size: 1.04rem; }
+.action-row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.3rem; }
+.scroll-hint { margin-top: 1.6rem; display: flex; align-items: center; gap: .6rem; font: 500 .74rem/1 var(--mono); letter-spacing: .14em; color: var(--muted); }
+.scroll-hint i { width: 1px; height: 30px; background: linear-gradient(var(--cyan), transparent); animation: hint 1.8s ease-in-out infinite; }
+@keyframes hint { 0%, 100% { transform: scaleY(.4); transform-origin: top; } 50% { transform: scaleY(1); } }
+/* 分段說明：上面是第幾段＋標題＋一句話，下面是所有段落的小目錄 */
+.step-now { min-height: 12.5rem; }
+.step-count { font: 600 .8rem/1 var(--mono); letter-spacing: .12em; color: var(--violet); }
+.step-count b { color: var(--cyan); font-weight: 600; }
+.step-title { margin: .7rem 0 .55rem; font-size: clamp(1.6rem, 2.6vw, 2.3rem); letter-spacing: -.03em; line-height: 1.2; }
+.step-text { color: var(--ink-2); max-width: 30em; }
+.step-list { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; gap: .1rem; border-left: 1px solid var(--edge); }
+.step-list li { padding: .3rem 0 .3rem .9rem; margin-left: -1px; border-left: 2px solid transparent; font-size: .88rem; color: var(--muted); transition: color .3s, border-color .3s; }
+.step-list li[aria-current] { color: var(--ink); border-left-color: var(--cyan); }
+.step-list li span { font-family: var(--mono); font-size: .76rem; margin-right: .6rem; opacity: .8; }
+.step-list li[hidden] { display: none; }
+/* 圖框 */
+.stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 4 / 3; max-height: calc(100% - 2rem); margin: auto; }
+.stage::before { content: ""; position: absolute; inset: 6%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, var(--stage-glow), transparent 66%); }
+.stage-ring { position: absolute; z-index: -1; inset: 18% 8%; border: 1px solid var(--stage-ring); border-radius: 50%; transform: rotate(-13deg); }
+.stage-ring.two { inset: 25% 16%; border-style: dashed; }
+.stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+.stage canvas { opacity: 0; transition: opacity .4s; }
+.stage.is-live canvas { opacity: 1; }
+.stage.is-live img { opacity: 0; transition: opacity 0s .4s; }
+.stage-note { position: absolute; left: 0; right: 0; bottom: -1.6rem; text-align: center; font-size: .76rem; color: var(--muted); }
+.stage-load { position: absolute; right: .4rem; top: .2rem; font: .72rem var(--mono); color: var(--muted); transition: opacity .4s; }
+.stage-load[data-done] { opacity: 0; }
+.seq-skip { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); font-size: .8rem; color: var(--muted); border-bottom: 1px dotted currentColor; }
+.seq-skip:not(:focus):not(:hover) { opacity: .75; }
+
+/* =====================================================================
+   ⑥ 內文各段
+   ===================================================================== */
+.section { padding: 64px 0; border-bottom: 1px solid var(--edge); }
+.section h2 { font-size: clamp(1.75rem, 3.3vw, 2.7rem); letter-spacing: -.035em; }
+.intro { color: var(--muted); max-width: 54rem; margin: .75rem 0 1.4rem; }
+.takeaway { font-size: 1.08rem; color: var(--ink-2); max-width: 52rem; margin: .8rem 0 1.4rem; }
+.takeaway strong { color: var(--ink); }
+.grid-2, .grid-3, .grid-4 { display: grid; gap: .8rem; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 一頁看懂：重點＋基本資料 */
+.keys { list-style: none; padding: 0; margin: 0; counter-reset: key; }
+.keys li { counter-increment: key; position: relative; padding: .95rem 1rem .95rem 3.1rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+.keys li + li { margin-top: .6rem; }
+.keys li::before { content: counter(key, decimal-leading-zero); position: absolute; left: 1rem; top: 1rem; font: 600 .82rem/1.6 var(--mono); color: var(--cyan); }
+.keys strong { display: block; margin-bottom: .15rem; text-wrap: balance; }
+.keys p { color: var(--muted); font-size: .94rem; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .55rem 1.1rem; padding: 1.1rem 1.15rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel-2); font-size: .93rem; }
+.facts dt { color: var(--muted); white-space: nowrap; }
+.facts dd { color: var(--ink); }
+.summary-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+/* 能力：鍍膜、蝕刻、配方、共同開發四步 */
+.chain { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.chain .card { position: relative; }
+.chain .card.own { border-color: var(--cyan-line); background: linear-gradient(150deg, var(--cyan-bg), var(--panel) 70%); }
+.chain .card.co { border-color: var(--violet-line); background: linear-gradient(150deg, var(--violet-bg), var(--panel) 70%); }
+.chain .step-no { font: 600 .76rem/1 var(--mono); color: var(--muted); letter-spacing: .1em; }
+/* 競爭：桌機是表格，手機變成一列一張卡 */
+.matrix { border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; }
+.matrix table { width: 100%; border-collapse: collapse; text-align: left; }
+.matrix th, .matrix td { padding: .8rem .95rem; vertical-align: top; }
+.matrix thead th { background: var(--panel-2); font-size: .88rem; color: var(--ink-2); }
+.matrix tbody th, .matrix tbody td { border-top: 1px solid var(--edge); }
+.matrix tbody th { font-size: .95rem; min-width: 8.5rem; }
+.matrix tbody td { color: var(--muted); font-size: .91rem; }
+.matrix tbody tr.us { background: var(--cyan-bg); }
+.matrix td p + p { margin-top: .3rem; }
+.swot { margin-top: 1rem; }
+.swot h3 { font-size: 1rem; display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; }
+.swot ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .93rem; }
+.swot li + li { margin-top: .3rem; }
+/* 發展：三條路徑＋觀察指標 */
+.track .card { border-top: 2px solid var(--violet); }
+.track .card.go { border-top-color: var(--cyan); }
+.track .card.wait { border-top-color: var(--amber); }
+div.watch { margin-top: 1.2rem; }
+.watch table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.watch th, .watch td { text-align: left; padding: .6rem .8rem; border-top: 1px solid var(--edge); vertical-align: top; }
+.watch thead th { border-top: 0; color: var(--ink-2); font-size: .85rem; background: var(--panel-2); }
+.watch td { color: var(--muted); }
+/* 來源 */
+p, li, dd, td { text-wrap: pretty; }
+.nw { white-space: nowrap; }                 /* 數字和單位、型號不在中間斷行 */
+@media (min-width: 761px) and (max-width: 1040px) { .matrix tbody th { min-width: 0; white-space: normal; word-break: keep-all; } .matrix td { min-width: 6.5em; } }
+.matrix td[data-label="對照的步驟"] { word-break: keep-all; }
+.legend-row { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; align-items: center; color: var(--muted); font-size: .88rem; margin-top: 1rem; }
+footer { padding: 1.4rem 0 2rem; color: var(--muted); font-size: .86rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 1.5rem; }
+
+/* =====================================================================
+   ⑦ 版面調整：平板、手機
+   ===================================================================== */
+@media (max-width: 1040px) {
+  .nav { display: none; }
+  .brand-mark { display: none; }
+  .brand::before { content: "←"; content: "←" / ""; color: var(--muted); font-weight: 400; }
+  .chain, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .wrap { width: calc(100% - 44px); }
+  .summary-grid, .grid-3 { grid-template-columns: 1fr; }
+}
+/* 直式畫面（手機、直放平板）：圖在上、文字在下 */
+@media (max-aspect-ratio: 7/8), (max-width: 760px) {
+  .seq-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.05fr) auto; gap: .6rem; align-items: stretch; padding-bottom: 1rem; }
+  .seq-figure { grid-row: 1; min-height: 0; display: grid; place-items: center; padding-top: .4rem; }
+  .seq-text { grid-row: 2; align-content: start; }
+  .stage { max-height: 100%; height: 100%; aspect-ratio: auto; }
+  .step-now { min-height: 0; }
+  .step-list { display: none; }
+  h1 { font-size: clamp(2rem, 8.4vw, 3rem); margin-bottom: .6rem; }
+  .lead { font-size: .97rem; }
+  .action-row { margin-top: .9rem; }
+  .scroll-hint { display: none; }
+  .stage-note { bottom: .1rem; font-size: .7rem; }          /* 直式：說明放在圖框裡的下緣，不壓到下面的文字 */
+  /* 直式：「跳過動畫」平常藏起來（手機直接往下滑就好），用鍵盤 Tab 到它時才出現在圖框右上角 */
+  .seq-skip { left: auto; right: 16px; top: .5rem; bottom: auto; transform: none; position: absolute; }
+  .seq-skip:not(:focus) { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
+}
+@media (max-width: 760px) {
+  :root { --header-h: 56px; }
+  .wrap { width: calc(100% - 32px); }
+  .brand small { display: none; }
+  .section { padding: 46px 0; }
+  .grid-2, .chain, .grid-4 { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: 1fr; gap: .1rem; }
+  .facts dd { margin-bottom: .55rem; }
+  .step-title { font-size: 1.45rem; margin: .45rem 0 .35rem; }
+  .step-text { font-size: .94rem; }
+  /* 表格改成一列一張卡，欄名放在每格前面 */
+  .matrix { border: 0; overflow: visible; }
+  .matrix table, .matrix tbody, .matrix tr, .matrix th, .matrix td { display: block; width: 100%; }
+  .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .matrix tbody tr { border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); margin-bottom: .7rem; overflow: hidden; }
+  .matrix tbody th { border-top: 0; background: var(--panel-2); }
+  .matrix tbody td { border-top: 1px solid var(--edge); }
+  .matrix tbody td::before { content: attr(data-label); display: block; font-size: .76rem; font-weight: 700; color: var(--ink-2); margin-bottom: .15rem; }
+  .watch table, .watch tbody, .watch tr, .watch td { display: block; width: 100%; }
+  .watch thead, .watch thead tr { display: block; border-top: 0; }
+  .watch thead th { display: block; padding: 0 0 .35rem; background: none; font-size: .85rem; }
+  .watch thead th + th { display: none; }
+  .watch thead:not(:has(.mark)) { display: none; }
+  .watch tr { border-top: 1px solid var(--edge); padding: .5rem 0; }
+  .watch td { border: 0; padding: .15rem 0; }
+  .watch td::before { content: attr(data-label) "："; color: var(--ink-2); font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scroll-hint i { animation: none; }
+  .seq-intro, .seq-steps, .stage canvas, .stage img { transition: none; }
+}
+/* 列印：一律用亮色、細節全部展開（JS 在列印前把細節打開） */
+@media print {
+  :root, :root[data-theme] { color-scheme: light;
+    --bg: #fff; --bg-2: #fff; --panel: #fff; --panel-2: #fff; --ink: #000; --ink-2: #222; --muted: #333; --edge: #bbb; --edge-2: #999;
+    --cyan: #0b5f69; --violet: #4b3a99; --amber: #7a4a00;
+    --cyan-bg: #fff; --cyan-line: #9fd3d8; --violet-bg: #fff; --violet-line: #c7bbef; --amber-bg: #fff; --amber-line: #e6c58f; }
+  .header, .seq-skip, .scroll-hint, .theme-btn, .action-row, .seq::before, .seq-steps, .stage-load, .stage-ring, .stage::before, .stage canvas { display: none !important; }
+  .seq { height: auto; background: none; }
+  .seq-sticky { position: static; height: auto; }
+  .seq-grid { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; padding: 0 0 1.5rem; }
+  .seq-text, .seq-figure { grid-row: 1; }
+  .seq-intro { opacity: 1 !important; transform: none !important; }
+  h1 { font-size: 2.3rem; }
+  .stage { height: auto; max-height: none; aspect-ratio: 4 / 3; }
+  .stage img, .stage.is-live img { opacity: 1; }
+  .more summary::before, .more summary .when-open { display: none !important; }
+  .more summary .when-closed { display: inline !important; }
+  .card, .keys li, .facts, .matrix tr, .watch tr, .callout { break-inside: avoid; }
+}
+/* =====================================================================
+   ⑧ 凌嘉頁追加：句中標籤改為行內顯示，避免撐高所在那一行；兩排卡片之間留間距。
+      只用既有色票變數，亮暗主題通用
+   ===================================================================== */
+.takeaway .mark, .keys p .mark, .card p .mark, .facts dd .mark, .more-body .mark, .matrix td .mark, .watch td .mark, .swot li .mark, .callout .mark, .legend-row .mark { display: inline; line-height: 1; }
+.grid-3 + .grid-2 { margin-top: .8rem; }
+@media (min-width: 1041px) { .matrix tbody th { white-space: nowrap; } }
+
+/* 矮的橫向畫面（橫放手機、放大 200% 的視窗、矮筆電視窗）：圖文並排，圖依高度縮放，圖說放進圖框，「跳過動畫」移到右上 */
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .seq-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); grid-template-rows: none; align-items: center; gap: 1.2rem; padding-bottom: 0; }
+  .seq-text { grid-row: 1; grid-column: 1; align-content: center; }
+  .seq-figure { grid-row: 1; grid-column: 2; display: block; padding-top: 0; }
+  .stage { width: auto; max-width: 100%; height: calc(100svh - var(--header-h) - 2.5rem); max-height: none; aspect-ratio: 4 / 3; }
+  .stage-note { bottom: .1rem; font-size: .68rem; }
+  .seq-skip { left: auto; right: 16px; top: .5rem; bottom: auto; transform: none; }
+}
+/* 高度 520px 以下再壓縮文字：標題與段落編號不被頂列蓋住 */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .seq-intro .eyebrow { font-size: .7rem; margin-bottom: .3rem; }
+  h1 { font-size: clamp(1.5rem, 4.2vw, 2.2rem); margin-bottom: .4rem; }
+  .lead { font-size: .88rem; line-height: 1.55; }
+  .action-row { margin-top: .6rem; }
+  .scroll-hint, .step-list { display: none; }
+  .step-now { min-height: 0; }
+  .step-title { font-size: 1.25rem; margin: .35rem 0 .3rem; }
+  .step-text { font-size: .88rem; line-height: 1.55; }
+}
+/* 引註編號之間不斷行（字元連接符），避免最後一個 [N] 單獨掉到下一行 */
+.refs { font-size: .74em; color: var(--cyan); margin: 0 .25em 0 .2em; }   /* 文中的來源：短名稱，直接連到原始資料 */
+.refs::before { content: "["; }
+.refs::after { content: "]"; }
+.ref { color: inherit; white-space: nowrap; }
+a.ref { text-decoration: underline; text-decoration-color: var(--cyan-line); text-underline-offset: 2px; }
+a.ref:hover { color: var(--ink); text-decoration-color: currentColor; }
+.ref:not(:last-child)::after { content: "・"; display: inline-block; text-decoration: none; color: var(--muted); }   /* 分隔點不加底線；換行時留在行尾 */
+</style>
+<noscript><style>.seq { height: auto; } .scroll-hint, .theme-btn, .seq-skip { display: none; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#summary">跳到內容</a>
+
+<!-- ===================================================================
+     頂列
+     =================================================================== -->
+<header class="header">
+  <div class="wrap header-inner">
+    <!-- 回到 AI 產業投資地圖（3D 機櫃入口）：網址在最下面的 PAGE.portalUrl -->
+    <a class="brand" id="portalLink" href="../../index.html" title="回到 AI 產業投資地圖">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>AI 產業投資地圖<small>/ 凌嘉科技</small>
+    </a>
+    <div class="header-right">
+      <nav class="nav" aria-label="段落">
+        <a href="#summary">一頁看懂</a>
+        <a href="#capability">核心能力</a>
+        <a href="#products">產品與合作</a>
+        <a href="#competition">競爭態勢</a>
+        <a href="#outlook">未來發展</a>
+      </nav>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切換為亮色主題">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <span id="themeLabel">亮色</span>
+      </button>
+    </div>
+  </div>
+  <div class="rail" aria-hidden="true"><i id="rail"></i></div>
+</header>
+
+<main>
+<!-- ===================================================================
+     主視覺：CORONA 濺鍍設備捲動序列
+     每一段（li）用 data-from／data-to 指定對應的圖片張數範圍（第幾張到第幾張，從 0 開始）；
+     data-key 是「減少動態效果」時代表這一段的那一張。圖片設定在最下面的 SEQ。
+     =================================================================== -->
+<section class="seq" id="top" aria-label="CORONA 濺鍍設備：從整機到 SiP 共形屏蔽">
+  <div class="seq-sticky">
+    <div class="wrap seq-grid">
+      <div class="seq-text">
+        <div class="seq-intro">
+          <p class="eyebrow">公司研究 · 先進封裝設備 · <span id="pageDate">2026 年 12 月</span></p>
+          <h1>凌嘉科技<span>真空濺鍍<wbr>與電漿設備</span></h1>
+          <p class="lead">台中的濺鍍與電漿蝕刻設備商，2026 年 6 月登錄興櫃。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://dsp.tpex.org.tw/web/announcement/announcement_detail.php?content_file=MTE1MDAwMzM1MTEuaHRtbA%3D%3D&amp;content_number=MTE1MDAwMzM1MTE%3D" title="凌嘉科技興櫃股票開始櫃檯買賣公告（證櫃新字第11500033511號） · 櫃買中心，2026-06-05">櫃買公告</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="興櫃公司基本資料（mopsfin_t187ap03_R） · 櫃買中心 OpenAPI，出表 2026-12-02">興櫃基本資料</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span><span class="nw">公司</span>以 SiP 電磁屏蔽鍍膜設備為基本盤，下一步是面板級封裝與<span class="nw">高階載板。</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p>
+          <div class="action-row">
+            <a class="button primary" href="#summary">一頁看懂</a>
+            <a class="button" href="#products">看產品與合作</a>
+          </div>
+          <p class="scroll-hint" aria-hidden="true"><i></i>向下捲動，看 CORONA 鍍屏蔽</p>
+        </div>
+        <div class="seq-steps" aria-live="polite">
+          <div class="step-now">
+            <p class="step-count"><b id="stepNo">01</b> / <span id="stepTotal">05</span></p>
+            <h2 class="step-title" id="stepTitle"></h2>
+            <p class="step-text" id="stepText"></p>
+          </div>
+          <ol class="step-list" id="stepList">
+            <li data-from="0" data-to="21" data-key="21"><span>01</span><b>整機外觀</b><p hidden>CORONA 是凌嘉的 SiP 屏蔽濺鍍機，公司簡報歸在 Inline 水平式濺鍍設備。</p></li>
+            <li data-from="22" data-to="47" data-key="39"><span>02</span><b>上料站</b><p hidden>示意的上料站：右側平台上放著待鍍的黑色封裝（渲染畫面，非實機照片）；公司稱濺鍍是封裝與雷射刻印後的最後一道工序。</p></li>
+            <li data-from="48" data-to="59" data-key="55"><span>03</span><b>SiP 封裝</b><p hidden>示意的 SiP：黑色模封體包住晶片，下方綠色是基板；同一封裝裡的晶片會互相產生電磁干擾。</p></li>
+            <li data-from="60" data-to="80" data-key="73"><span>04</span><b>共形屏蔽</b><p hidden>濺鍍把金屬鍍在頂面與側壁，形成貼合外形的屏蔽層，這是 CORONA 的工作；圖中轉成銀色的是頂面，側壁的薄層在這個角度不明顯。</p></li>
+            <li data-from="81" data-to="95" data-key="95"><span>05</span><b>回到整機</b><p hidden>畫面回到 CORONA 整機；同一套濺鍍與電漿技術延伸到面板級封裝與載板，對應機種是 MUSCA 與 PISCES（圖中未繪出）。</p></li>
+          </ol>
+        </div>
+      </div>
+      <figure class="seq-figure">
+        <div class="stage" id="stage">
+          <i class="stage-ring" aria-hidden="true"></i><i class="stage-ring two" aria-hidden="true"></i>
+          <picture><source media="screen and (max-width: 759px)" srcset="poster-m.webp" width="720" height="540"><img id="poster" src="poster-d.webp" width="1200" height="900" alt="CORONA 濺鍍設備的 Blender 渲染示意：一排四個製程腔體、上方標有 LINCO 的機箱與右側上料站。"></picture>
+          <canvas id="seqCanvas" aria-hidden="true"></canvas>
+          <span class="stage-load" id="stageLoad" aria-hidden="true"></span>
+          <figcaption class="stage-note">Blender 示意：內部建模（非公司提供），未經照片核實</figcaption>
+        </div>
+      </figure>
+    </div>
+    <a class="seq-skip" href="#summary">跳過動畫</a>
+  </div>
+</section>
+
+<!-- ===================================================================
+     內文：一頁看懂 → 核心能力 → 產品與合作 → 競爭態勢 → 未來發展（來源以短名稱連結寫在句中）
+     =================================================================== -->
+<section class="section" id="summary">
+  <div class="wrap">
+    <p class="eyebrow">At a glance</p>
+    <h2>一頁看懂</h2>
+    <p class="takeaway"><strong>凌嘉科技是台中的真空濺鍍與電漿蝕刻設備商，2026 年 6 月 15 日登錄興櫃；公司以 SiP 電磁屏蔽鍍膜設備為基本盤，下一步是面板級扇出封裝（FOPLP）與<span class="nw">高階載板。</span></strong><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://dsp.tpex.org.tw/web/announcement/announcement_detail.php?content_file=MTE1MDAwMzM1MTEuaHRtbA%3D%3D&amp;content_number=MTE1MDAwMzM1MTE%3D" title="凌嘉科技興櫃股票開始櫃檯買賣公告（證櫃新字第11500033511號） · 櫃買中心，2026-06-05">櫃買公告</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="興櫃公司基本資料（mopsfin_t187ap03_R） · 櫃買中心 OpenAPI，出表 2026-12-02">興櫃基本資料</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p>
+    <div class="summary-grid">
+      <ol class="keys">
+        <li><strong>能力與產品：鍍上去、蝕下來</strong><p>設備分真空濺鍍與電漿蝕刻兩類：CORONA 鍍 SiP 屏蔽，MUSCA 替面板與載板鍍種子層，PISCES 做電漿蝕刻與清潔；公司稱先與客戶共同開發製程，再接設備訂單。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></li>
+        <li><strong>競爭：屏蔽自稱領先，面板級公開實績較少</strong><p>公司自稱 SiP 屏蔽市佔領先（簡報註明依內部調查；專訪更稱第一）；面板級對手 Evatec 稱 2024 年初已有超過 10 台量產機，凌嘉公開的面板級實績是出貨未具名美系客戶的首條產線。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a></span></p></li>
+        <li><strong>營收：累計年增近一倍，單月起伏</strong><p>櫃買中心月營收：2026 年 1–10 月累計<span class="nw">約 14.75 億元</span>，年增約 96.4%；10 月<span class="nw">約 1.75 億元</span>，年減約 21.6%。公司申報稱成長來自終端需求帶動設備出貨。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/t187ap05_R" title="興櫃公司每月營業收入（t187ap05_R） · 櫃買中心 OpenAPI，資料年月 2026-10，出表 2026-11-17">櫃買月營收</a></span></p></li>
+        <li><strong>發展：面板級與載板是後兩支箭</strong><p>公司稱 FOPLP 首線已出貨美系客戶，預計 2026 至 2028 年起高成長；載板「濕轉乾」設備已與 <span class="nw">4 至 5 家</span>大廠試驗，預計 2028 年起有顯著營收；客戶都未具名。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></li>
+      </ol>
+      <dl class="facts">
+        <dt>公司</dt><dd>凌嘉科技股份有限公司（<span class="nw">LINCO TECHNOLOGY CO., LTD.</span>），<span class="nw">凌嘉科 3644</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://dsp.tpex.org.tw/web/announcement/announcement_detail.php?content_file=MTE1MDAwMzM1MTEuaHRtbA%3D%3D&amp;content_number=MTE1MDAwMzM1MTE%3D" title="凌嘉科技興櫃股票開始櫃檯買賣公告（證櫃新字第11500033511號） · 櫃買中心，2026-06-05">櫃買公告</a></span></dd>
+        <dt>成立</dt><dd>1999-09-15<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="興櫃公司基本資料（mopsfin_t187ap03_R） · 櫃買中心 OpenAPI，出表 2026-12-02">興櫃基本資料</a></span></dd>
+        <dt>地點</dt><dd>台中市西屯區（中科總部）；另有雲林廠、昆山辦公室與馬來西亞柔佛廠<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_R" title="興櫃公司基本資料（mopsfin_t187ap03_R） · 櫃買中心 OpenAPI，出表 2026-12-02">興櫃基本資料</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></dd>
+        <dt>掛牌狀態</dt><dd>興櫃（2026-06-15 起，半導體業）；未見上櫃、上市申請<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://dsp.tpex.org.tw/web/announcement/announcement_detail.php?content_file=MTE1MDAwMzM1MTEuaHRtbA%3D%3D&amp;content_number=MTE1MDAwMzM1MTE%3D" title="凌嘉科技興櫃股票開始櫃檯買賣公告（證櫃新字第11500033511號） · 櫃買中心，2026-06-05">櫃買公告</a><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/tpex_esb_applicant_companies" title="申請上櫃公司（tpex_esb_applicant_companies） · 櫃買中心 OpenAPI，取得 2026-12-02">申請上櫃名單</a><a class="ref" target="_blank" rel="noopener" href="https://openapi.twse.com.tw/v1/company/applylistingLocal" title="申請上市本國公司（company/applylistingLocal） · 證交所 OpenAPI，取得 2026-12-02">申請上市名單</a></span></dd>
+        <dt>主要產品</dt><dd>CORONA、MUSCA、PISCES 濺鍍與電漿設備<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></dd>
+        <dt>代表合作或客戶</dt><dd>未具名的台灣封裝大廠、美系低軌衛星大廠與 FOPLP 美系客戶 <span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></dd>
+        <dt>資料時間</dt><dd>截至 2026-12-02；月營收為 2026 年 10 月</dd>
+      </dl>
+    </div>
+    <p class="legend-row"><span><span class="mark plain">公司說法</span> 公司自述</span><span><span class="mark watch">研究研判</span> 超出來源的推論</span><span>法說簡報只取文字，不取數字</span></p>
+  </div>
+</section>
+
+<section class="section" id="capability">
+  <div class="wrap">
+    <p class="eyebrow">Capabilities</p>
+    <h2>核心能力</h2>
+    <p class="takeaway"><strong>凌嘉的本業是兩種真空乾式製程：濺鍍把薄膜鍍上去，電漿蝕刻把材料精準去掉，公司稱強項是低溫、高附著與高均勻度。</strong><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p>
+    <ol class="chain">
+      <li class="card own"><span class="step-no">01 · 鍍膜</span><h3>真空濺鍍</h3><p>電漿轟擊靶材，原子沉積成膜；可鍍立體五面、曲面與盲孔、深孔。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></li>
+      <li class="card own"><span class="step-no">02 · 去除</span><h3>電漿蝕刻</h3><p>以物理撞擊加化學反應移除材料，用於除膠渣、成孔、金屬蝕刻與前清潔。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></li>
+      <li class="card own"><span class="step-no">03 · 調校</span><h3>製程配方</h3><p>公司稱自行調校製程參數，解決晶片邊緣與高溫破壞問題。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></li>
+      <li class="card co"><span class="step-no">04 · 合作</span><h3>共同開發</h3><p>公司稱先與客戶打樣、共同開發製程（JDP），再轉成設備、售服與代工訂單。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></li>
+    </ol>
+    <p class="callout"><strong>良率門檻</strong>公司稱濺鍍是 IC 封裝與雷射刻印（Laser Marking）後的最後一道工序，一旦失敗，整顆 IC 報廢。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>簡報列出的優勢：濺鍍是極致低溫（保護有機材料與先進基板）、高附著、高緻密與高均勻度；電漿蝕刻是高選擇比、可控制等向或非等向蝕刻。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>公司稱核心壁壘是整合機、電、材料、電控與軟體，從研發驗證、打樣、量產設備到售服與代工一條龍。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>營收分設備、售服、代工三類；各類金額只見於法說簡報圖表，屬簡報數字，不列出。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>經驗：公司稱 2010 年開發出 SiP 共形屏蔽鍍膜設備，並在面板大尺寸設備累積近 20 年經驗。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>專訪稱凌嘉是國內極少數專做濺鍍與蝕刻等「核心製程設備」的廠商，有別於多數只做取放（Pick &amp; Place）或光學檢測的台廠。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>公司簡介另列散熱模組、次世代顯示器、綠能與化合物半導體等布局，公開資料沒有這些領域的產品細節。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="products">
+  <div class="wrap">
+    <p class="eyebrow">Products &amp; partners</p>
+    <h2>產品與合作</h2>
+    <p class="takeaway"><strong>三個主力機種各管一道製程：CORONA 在 SiP 封裝外鍍屏蔽，MUSCA 在面板與載板上鍍種子層，PISCES 做電漿蝕刻與清潔；合作對象都未具名。</strong><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p>
+    <div class="grid-3">
+      <div class="card"><span class="mark">基本盤</span><h3>CORONA｜SiP 電磁屏蔽</h3><p>在晶片外側濺鍍共形金屬屏蔽層，阻絕晶片間的電磁干擾；用於手機、穿戴、車用、物聯網與低軌衛星。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></div>
+      <div class="card"><span class="mark">第二、三支箭</span><h3>MUSCA｜面板級種子層</h3><p>替 FOPLP 與先進載板鍍種子層，即電鍍銅線路前的導電底層；應用列 PMIC、RF IC、車用 SoC 與消費型 CPU/GPU。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://imapsource.org/article/56239-chip-last-rdl-first-fan-out-panel-level-packaging-foplp-for-heterogeneous-integration.pdf" title="Chip-Last (RDL-First) Fan-Out Panel-Level Packaging (FOPLP) for Heterogeneous Integration · IMAPS 2020（欣興電子作者群），2020-10">IMAPS 2020</a></span></p></div>
+      <div class="card"><span class="mark">第二、三支箭</span><h3>PISCES｜電漿蝕刻與清潔</h3><p>用於 FOPLP、IC 載板與 PCB；公司稱可搭載多種電漿源，低溫且抗翹曲。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><span class="mark partner">合作・未具名</span><h3>封裝與手機供應鏈</h3><p>公司稱與台灣封裝大廠合作 SiP 屏蔽，並取得全球手機一線品牌認證。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></p></div>
+      <div class="card"><span class="mark partner">客戶・未具名</span><h3>衛星與 FOPLP 客戶</h3><p>公司稱 2023 年起出貨美系低軌衛星大廠、已追加第二條產線；FOPLP 首條產線已出貨美系客戶。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></div>
+    </div>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>機種分類：簡報把 CORONA、MUSCA 歸在 Inline 水平式濺鍍設備，PISCES 歸在蝕刻設備；另有 R2R 式、爐式與 Inline 立式濺鍍機種。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>周邊整合：超高真空烤箱與自動化，用於先進封裝與載板的產線串接。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>產品說法：公司稱 CORONA 擅長立體五面與曲面鍍膜、持有成本「業界最佳」；MUSCA 為大面積細線路研發，處理盲孔濺鍍；PISCES 可搭載 CCP、ICP、RIE、HDP 電漿源。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>屏蔽的轉變：公司稱傳統金屬屏蔽柵欄體積大、開發時間長、單價高，濺鍍共形金屬屏蔽則「輕、薄、精密、可靠、散熱」。ULVAC 也說明，隨晶片與裝置變小，產業正從金屬板轉向濺鍍屏蔽層。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a></span></li>
+          <li>載板「濕轉乾」雙設備：專訪稱針對 ABF／BT 載板線寬線距縮到 10 μm 以下，提供乾式濺鍍種子層與垂直非等向性乾式蝕刻設備。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>公司稱在 FOPLP 製程中，電漿蝕刻與濺鍍種子層是決定良率與性能的關鍵製程。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>界線：專訪提到的南電、欣興、臻鼎，是台系載板廠測試乾式製程的舉例，文中未寫成凌嘉的客戶。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>其他客戶說法：專訪稱長年獲頂級手機與晶片大廠指定採用；簡報稱是「全球封測大廠優秀供應商」，客戶涵蓋 OEM、IDM、晶圓代工、封測、EMS、載板與 PCB 廠，均未具名。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="competition">
+  <div class="wrap">
+    <p class="eyebrow">Competitive landscape</p>
+    <h2>競爭態勢</h2>
+    <p class="takeaway"><strong>SiP 屏蔽是凌嘉自稱的強項，但 ULVAC 也自稱同類屏蔽機交機實績多；面板級封裝的對手 Evatec 公開裝機與具名案例較多，各家市佔都沒有第三方資料。</strong><span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a></span></p>
+    <div class="matrix">
+      <table>
+        <thead><tr><th scope="col">業者</th><th scope="col">對照的步驟</th><th scope="col">公開產品與規格</th><th scope="col">實績與說法</th></tr></thead>
+        <tbody>
+          <tr class="us"><th scope="row">凌嘉科技</th><td data-label="對照的步驟">SiP 屏蔽、面板種子層、電漿</td><td data-label="公開產品與規格">CORONA（Inline 水平式）、MUSCA、PISCES；面板尺寸只見於法說簡報<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></td><td data-label="實績與說法">自稱 SiP 屏蔽市佔領先（簡報依內部調查；專訪稱第一）；公司稱 FOPLP 首線已出貨美系客戶<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></td></tr>
+          <tr><th scope="row">ULVAC（日本）</th><td data-label="對照的步驟">SiP 屏蔽、面板種子層、電漿</td><td data-label="公開產品與規格">SDH-4550L 滾筒式屏蔽濺鍍；SMV 面板 Ti/Cu 種子層，<span class="nw">500–600mm</span>；NA-1500 電漿灰化<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.co.jp/en/products/sputtering_system/smv/" title="Sputtering System SMV · ULVAC（日本）">ULVAC SMV</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/Ashing/NAashing/NA1500ashing" title="NA-1500 Plasma Ashing System · ULVAC, Inc.">ULVAC NA-1500</a></span></td><td data-label="實績與說法">稱 SDH-4550L 交機實績多、用於量產<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a></span></td></tr>
+          <tr><th scope="row">Evatec（瑞士）</th><td data-label="對照的步驟">面板種子層、電漿；EMI 屏蔽</td><td data-label="公開產品與規格">CLUSTERLINE® 600 最大 650×650mm，整合除氣、蝕刻與濺鍍；SOLARIS® 應用含 EMI 屏蔽<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/technology/pvd-technologies/" title="PVD Technologies（CLUSTERLINE® 600、SOLARIS®） · Evatec">Evatec PVD</a></span></td><td data-label="實績與說法">稱 2024 年初已有超過 10 台 CLUSTERLINE® 600 量產；<span class="nw">2026-10-12</span> 公布交付首台 310×310mm 面板機<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a></span></td></tr>
+          <tr><th scope="row">Manz 亞智（台灣）</th><td data-label="對照的步驟">RDL 後段（相鄰設備）<span class="mark watch">研究研判</span></td><td data-label="公開產品與規格">濕製程與 ECD 電鍍，接在濺鍍種子層之後<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.manz.com.tw/market/foplp/" title="面板級封裝整廠生產設備解決方案 · Manz 亞智科技">Manz FOPLP</a><a class="ref" target="_blank" rel="noopener" href="https://imapsource.org/article/56239-chip-last-rdl-first-fan-out-panel-level-packaging-foplp-for-heterogeneous-integration.pdf" title="Chip-Last (RDL-First) Fan-Out Panel-Level Packaging (FOPLP) for Heterogeneous Integration · IMAPS 2020（欣興電子作者群），2020-10">IMAPS 2020</a></span></td><td data-label="實績與說法">自稱領先的面板級封裝設備商<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.manz.com.tw/market/foplp/" title="面板級封裝整廠生產設備解決方案 · Manz 亞智科技">Manz FOPLP</a></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2 swot">
+      <div class="card">
+        <h3>優勢 <span class="mark watch">研究研判</span></h3>
+        <ul>
+          <li>SiP 屏蔽經驗長：公司稱 2010 年即開發共形屏蔽設備<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>營收動能：2026 年 1–10 月累計年增約 96.4%<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/t187ap05_R" title="興櫃公司每月營業收入（t187ap05_R） · 櫃買中心 OpenAPI，資料年月 2026-10，出表 2026-11-17">櫃買月營收</a></span></li>
+          <li>產業方向：ULVAC 說屏蔽正轉向濺鍍，Evatec 說濺鍍種子層正取代化學種子層<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a></span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>待補強 <span class="mark watch">研究研判</span></h3>
+        <ul>
+          <li>面板級公開裝機與具名案例少於 Evatec<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a></span></li>
+          <li>凌嘉未公開可比的製程數據；Evatec 已公布面板 Ti/Cu 典型數據<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a></span></li>
+          <li>對手在台灣也有據點：Evatec 在竹北，ULVAC 設台灣子公司<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/about-us/sales-service/" title="Sales &amp; Service（Evatec AG, Taiwan Branch） · Evatec">Evatec 據點</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.co.jp/en/company/group/index.html" title="Group Companies（ULVAC TAIWAN INC.） · ULVAC（日本）">ULVAC 集團</a></span></li>
+        </ul>
+      </div>
+    </div>
+    <details class="more">
+      <summary><span class="when-closed">看細節</span><span class="when-open">收起</span></summary>
+      <div class="more-body">
+        <p><span class="mark watch">研究研判</span> 以下對照依各家公開資料整理，沒有同條件的實測數據。</p>
+        <ul>
+          <li>SiP 屏蔽同一步驟的公開對手：ULVAC SDH-4550L（load-lock 滾筒旋轉式）與 Evatec SOLARIS®（連續式）。CORONA 屬 Inline 水平式，產能、膜厚等規格沒有公開資料可比。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/technology/pvd-technologies/" title="PVD Technologies（CLUSTERLINE® 600、SOLARIS®） · Evatec">Evatec PVD</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>良率說法：專訪稱以 99.9% 良率勝過良率 96% 的日系對手；對手未具名，同文另一處寫成「9% 以上」，數字前後不一，也不能推定對手是 ULVAC。<span class="mark plain">公司說法</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>市佔依據：簡報註明市佔推估來自公司對客戶與潛在客戶設備數量的內部調查。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>面板尺寸各家不同：Evatec 650×650mm 與 310×310mm、ULVAC SMV 500–600mm、IMAPS 2020 論文用 515×510mm 玻璃面板；凌嘉的面板尺寸只見於法說簡報，未經官網或第三方核對，不列入比較。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/technology/pvd-technologies/" title="PVD Technologies（CLUSTERLINE® 600、SOLARIS®） · Evatec">Evatec PVD</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.co.jp/en/products/sputtering_system/smv/" title="Sputtering System SMV · ULVAC（日本）">ULVAC SMV</a><a class="ref" target="_blank" rel="noopener" href="https://imapsource.org/article/56239-chip-last-rdl-first-fan-out-panel-level-packaging-foplp-for-heterogeneous-integration.pdf" title="Chip-Last (RDL-First) Fan-Out Panel-Level Packaging (FOPLP) for Heterogeneous Integration · IMAPS 2020（欣興電子作者群），2020-10">IMAPS 2020</a></span></li>
+          <li>電漿段：PISCES 的除膠渣、成孔與前清潔用途，和 ULVAC NA-1500（灰化、清潔、表面改質）及 Evatec 延伸中的電漿蝕刻與除膠渣方案重疊；Evatec 把濺鍍前的蝕刻與除氣整合進 CLUSTERLINE® 600。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/Ashing/NAashing/NA1500ashing" title="NA-1500 Plasma Ashing System · ULVAC, Inc.">ULVAC NA-1500</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/dn2j2nud/evatec-layers-9-dp-tech-plp.pdf" title="LAYERS 9：面板級封裝技術 · Evatec 刊物，2026-06">Evatec LAYERS 9</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/technology/pvd-technologies/" title="PVD Technologies（CLUSTERLINE® 600、SOLARIS®） · Evatec">Evatec PVD</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/technology/etch-technologies/" title="Etch Technologies · Evatec">Evatec 蝕刻</a></span></li>
+          <li>Manz 是同一條 RDL 產線上的前後站，不是比價對象；其濕式除膠渣則是電漿除膠渣的替代路線。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.manz.com.tw/market/foplp/" title="面板級封裝整廠生產設備解決方案 · Manz 亞智科技">Manz FOPLP</a><a class="ref" target="_blank" rel="noopener" href="https://www.manz.com.tw/product/desmear-dsm-plating-through-hole-pth/" title="水平除膠渣與化學銅設備 · Manz 亞智科技">Manz 除膠渣</a></span></li>
+          <li>Evatec 自稱面板級設備市場領導者，官網引用三星電機談與 Evatec 合作解決扇出封裝挑戰、使 Galaxy Watch 順利量產的案例，並公布 Ti/Cu 典型製程數據；價格方面，ULVAC 產品頁列出「Competitive price」。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/markets/panel-level-packaging/" title="Fan-Out Panel-Level Packaging and Advanced IC Substrates · Evatec（含 2026-10-12 CLUSTERLINE® 310 交機消息）">Evatec 面板級</a><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/z0qkoj2n/evatec-layers-8-sap-clusterline600-sp.pdf" title="LAYERS 8：CLUSTERLINE® 600 與 SAP 製程 · Evatec 刊物">Evatec LAYERS 8</a><a class="ref" target="_blank" rel="noopener" href="https://www.ulvac.com/systems/PVD/PVDinline/PVDSDH4550L" title="SDH-4550L Drum Type EMI Shielding Sputtering System · ULVAC, Inc.">ULVAC SDH-4550L</a></span></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="outlook">
+  <div class="wrap">
+    <p class="eyebrow">Outlook</p>
+    <h2>未來發展</h2>
+    <p class="takeaway"><strong>公司以「三支箭」描述成長：SiP 屏蔽是基本盤，FOPLP 與高階載板「濕轉乾」是後兩支箭，後兩支箭的進度只有公司說法。</strong><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p>
+    <div class="grid-3 track">
+      <div class="card go"><span class="mark">已出貨</span><h3>SiP 屏蔽</h3><p>公司稱需要五面屏蔽的晶片變多，低軌衛星客戶也已追加第二條產線。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></div>
+      <div class="card"><span class="mark partner">首線已出貨</span><h3>FOPLP</h3><p>公司稱首條產線已出貨美系客戶，預計 2026 至 2028 年起高成長；驗收狀態未揭露。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></div>
+      <div class="card wait"><span class="mark watch">試驗中</span><h3>載板濕轉乾</h3><p>公司稱已與 4 至 5 家載板大廠試驗，預計 2028 年起有顯著營收。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></p></div>
+    </div>
+    <p class="callout"><strong>與 CPO 的關係</strong>間接。OIF 定義的 CPO 是主動光學元件與 ASIC 裝在同一基板上，基板布線密度影響光引擎大小<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/wp-content/uploads/OIF-Co-Packaging-FD-01.0.pdf" title="Co-Packaging Framework Document（OIF-Co-Packaging-FD-01.0） · OIF">OIF 框架文件</a></span>；凌嘉專訪與法說都沒提到 CPO。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span> 只有 CPO 採用面板級 RDL 或高階載板時，MUSCA、PISCES 的步驟才可能參與；沒有資料把 CORONA 連到 CPO。<span class="mark watch">研究研判</span></p>
+    <div class="watch">
+      <table>
+        <thead><tr><th scope="col">觀察指標 <span class="mark watch">研究研判</span></th><th scope="col">目前狀態</th></tr></thead>
+        <tbody>
+          <tr><td data-label="觀察指標">FOPLP 首線驗收、同客戶追加</td><td data-label="目前狀態">公司稱已出貨，驗收未揭露<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></td></tr>
+          <tr><td data-label="觀察指標">載板試驗轉訂單或客戶具名</td><td data-label="目前狀態">公司稱與 4 至 5 家試驗，未具名<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></td></tr>
+          <tr><td data-label="觀察指標">含 AI HPC 的 HD／UHD FOPLP 量產</td><td data-label="目前狀態">簡報列為新產品導入<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></td></tr>
+          <tr><td data-label="觀察指標">月營收反映面板線驗收</td><td data-label="目前狀態">最新為 2026 年 10 月，月減約 18.1%<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/t187ap05_R" title="興櫃公司每月營業收入（t187ap05_R） · 櫃買中心 OpenAPI，資料年月 2026-10，出表 2026-11-17">櫃買月營收</a></span></td></tr>
+          <tr><td data-label="觀察指標">下一次法說更新進度</td><td data-label="目前狀態">最近一次為 2026-11-20<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://finmoconf.diveinvest.net/presentation/6b0057365daeae5fa805a005" title="凌嘉科 2026Q4 法人說明會 · FinmoConf 法說索引，2026-11-20">法說索引</a></span></td></tr>
+          <tr><td data-label="觀察指標">轉申請上櫃或上市</td><td data-label="目前狀態">2026-12-02 申請名單未見<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/tpex_esb_applicant_companies" title="申請上櫃公司（tpex_esb_applicant_companies） · 櫃買中心 OpenAPI，取得 2026-12-02">申請上櫃名單</a><a class="ref" target="_blank" rel="noopener" href="https://openapi.twse.com.tw/v1/company/applylistingLocal" title="申請上市本國公司（company/applylistingLocal） · 證交所 OpenAPI，取得 2026-12-02">申請上市名單</a></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="more">
+      <summary><span class="when-closed">看細節：主要風險</span><span class="when-open">收起：主要風險</span></summary>
+      <div class="more-body">
+        <p><span class="mark watch">研究研判</span> 風險項目是依下列來源所做的判讀。</p>
+        <ul>
+          <li>客戶集中與驗收時點：FOPLP 與低軌衛星的出貨對象都只寫成未具名的美系客戶，家數未說明。2026 年 10 月營收 174,695 千元（單位推定），月減約 18.1%、年減約 21.6%；公司在法說中稱屬階段性波動、持續追蹤驗收，也稱美國關稅的不確定性曾延後客戶驗收。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.tpex.org.tw/openapi/v1/t187ap05_R" title="興櫃公司每月營業收入（t187ap05_R） · 櫃買中心 OpenAPI，資料年月 2026-10，出表 2026-11-17">櫃買月營收</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>證據強度：出貨、試驗、市佔與良率說法都只來自公司；法說簡報的免責聲明表明不保證資訊正確、完整或可靠。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+          <li>AI 營收仍早：公司自己的分類把 AI HPC 放在 UHD FOPLP 的新產品導入階段，量產的是 PMIC、RF IC、SoC 等 Core FOPLP；公司預計載板設備 2028 年起才有顯著貢獻。<span class="mark watch">研究研判</span><span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>CPO 架構未定：OIF 在 2026 年把框架擴大到共同封裝以外，另立 12.8Tb/s 近封裝光學（NPO）模組專案，並把 NPO、共同封裝光學（CPO）與 RTLR（發送端重定時、接收端線性）並列為不同做法；採用哪種基板或 RDL 製程、哪些設備商仍未知。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/tag/co-packaging/" title="Co-packaging 新聞彙整（2026-02-26、2026-06-04、2026-10-01 新聞稿） · OIF">OIF 新聞彙整</a></span></li>
+          <li>海外服務：簡報據點只有台灣、昆山與柔佛，未見美國服務據點的公開資料。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a></span></li>
+        </ul>
+      </div>
+    </details>
+    <details class="more">
+      <summary><span class="when-closed">看細節：CPO 關聯的依據</span><span class="when-open">收起：CPO 關聯的依據</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>OIF 於 2022-02-10 發布共同封裝框架；框架指出，光引擎靠近 ASIC 可降低高速電氣通道的損耗，引擎大小受基板布線密度、光纖介面與散熱影響。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/oif-releases-co-packaging-framework-implementation-agreement/" title="OIF Releases Co-Packaging Framework Implementation Agreement · OIF，2022-02-10">OIF 新聞稿</a><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/wp-content/uploads/OIF-Co-Packaging-FD-01.0.pdf" title="Co-Packaging Framework Document（OIF-Co-Packaging-FD-01.0） · OIF">OIF 框架文件</a></span></li>
+          <li>框架的一種用例中，封裝後 ASIC 由晶粒加上 ASIC 基板或 RDL 組成，再與光引擎以插座裝在共同基板上，稱為近封裝光學（NPO）。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/wp-content/uploads/OIF-Co-Packaging-FD-01.0.pdf" title="Co-Packaging Framework Document（OIF-Co-Packaging-FD-01.0） · OIF">OIF 框架文件</a></span></li>
+          <li>IMAPS 2020 論文（欣興電子作者群）的 RDL 流程，每一層都先以 PVD 濺鍍 Ti/Cu 種子層、再電鍍銅，層數越多、濺鍍次數越多。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://imapsource.org/article/56239-chip-last-rdl-first-fan-out-panel-level-packaging-foplp-for-heterogeneous-integration.pdf" title="Chip-Last (RDL-First) Fan-Out Panel-Level Packaging (FOPLP) for Heterogeneous Integration · IMAPS 2020（欣興電子作者群），2020-10">IMAPS 2020</a></span></li>
+          <li>OIF 框架全文沒有 EMI 屏蔽、濺鍍或面板級封裝等字詞；凌嘉簡報提到 AI 的地方只有 FOPLP 應用「AI HPC」與「AI 驅動載板規格升級」，專訪全文沒有 AI、CPO 或光通訊。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://www.oiforum.com/wp-content/uploads/OIF-Co-Packaging-FD-01.0.pdf" title="Co-Packaging Framework Document（OIF-Co-Packaging-FD-01.0） · OIF">OIF 框架文件</a><a class="ref" target="_blank" rel="noopener" href="https://mopsov.twse.com.tw/nas/STR/364420261119M001.pdf" title="凌嘉科 2026Q4 法人說明會簡報（中文） · 凌嘉科技，公開資訊觀測站存檔，2026-11-20 場次">法說簡報</a><a class="ref" target="_blank" rel="noopener" href="https://www.industry-web.com/interview/detail?id=20261104134251143241" title="【台股新小奇】凌嘉科技登錄興櫃，靠SiP、FOPLP與載板三支柱搶占半導體商機 · 產業大帝國（董事長梁瑞芳專訪），2026-11-04">董事長專訪</a></span></li>
+          <li>Evatec 稱面板級封裝因 AI 與高效能運算的小晶片架構進入快速成長，屬設備商觀點。<span class="refs"><a class="ref" target="_blank" rel="noopener" href="https://evatecnet.com/media/dn2j2nud/evatec-layers-9-dp-tech-plp.pdf" title="LAYERS 9：面板級封裝技術 · Evatec 刊物，2026-06">Evatec LAYERS 9</a></span></li>
+          <li>沒有任何來源把凌嘉機台連到 CPO 產品或客戶。<span class="mark watch">研究研判</span></li>
+        </ul>
+      </div>
+    </details>
+    <details class="more">
+      <summary><span class="when-closed">看細節：資料缺口</span><span class="when-open">收起：資料缺口</span></summary>
+      <div class="more-body">
+        <ul>
+          <li>客戶：沒有具名客戶；年報與公開說明書未取得，客戶集中度、美系客戶佔比與關稅影響未知。</li>
+          <li>營收組成：SiP、FOPLP、載板各佔多少未見揭露；設備、售服、代工三類金額只見於法說簡報圖表（不列出）；也沒有訂單揭露。</li>
+          <li>產能：柔佛廠、雲林代工廠的規模與資本支出未公開。</li>
+          <li>官網：公司網域憑證錯誤無法讀取，CORONA 型號與客戶驗證沒有一手來源；面板尺寸與簡報時間軸上的里程碑年份只見於法說簡報（不列出；頁面上的 2010、2023 年取自專訪）；也沒有可公開使用的機台照片。</li>
+          <li>競爭：沒有第三方市佔或裝機量；「日系勁敵」未具名；另一家電漿設備商 Nordson 的除膠渣機台官網無法讀取，未列入對照。</li>
+          <li>公司治理：股權結構、董監持股與重大訊息未取得。</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>AI 產業投資地圖 · 凌嘉科技公司研究 · <span id="footDate">2026 年 12 月</span></span>
+    <span>內容僅供內部研究參考，不構成投資建議；來源連結查閱於 2026 年 12 月；公司說法已在句中註明或加標籤，未經獨立驗證。</span>
+  </div>
+</footer>
+
+<script>
+/* #####################################################################
+   設定（通常只需要改這裡）
+   ##################################################################### */
+const PAGE = {
+  portalUrl: '../../index.html',          // 左上角「AI 產業投資地圖」連回 3D 入口網頁（同一個 repo 往上兩層）
+};
+/* 主視覺的連續圖：Blender 算好的圖片，檔名 q-000.webp、q-001.webp……
+   desktop＝桌機用（大張）、mobile＝手機用（小張）；count＝總張數 */
+const SEQ = {
+  count: 96,
+  desktop: (i) => (i === 0 ? 'poster-d.webp' : `frames/d/q-${String(i).padStart(3, '0')}.webp`),      // 第 0 張就是封面圖，不重複下載
+  mobile: (i) => (i === 0 ? 'poster-m.webp' : `frames/m/q-${String(i).padStart(3, '0')}.webp`),
+  damping: 7,                              // 捲動後畫面追上的速度（越大越跟手）
+  wideFade: [47, 82],                      // 推近、拉遠的特寫（整機占滿畫面）附近，四邊淡出加寬
+};
+
+/* #####################################################################
+   以下是程式
+   ##################################################################### */
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;   // 減少動態或省流量：每段只載、只顯示一張代表圖
+$('#portalLink').href = PAGE.portalUrl;
+
+/* ---- 主題切換 ---- */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const light = theme === 'light';
+  $('#themeBtn').setAttribute('aria-label', light ? '切換為暗色主題' : '切換為亮色主題');
+  $('#themeLabel').textContent = light ? '暗色' : '亮色';
+  document.querySelector('meta[name="theme-color"]').content = light ? '#f3f5f9' : '#080b13';
+}
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+$('#themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next);
+  try { localStorage.setItem('membrane-theme', next); } catch (e) { /* 存不了就只在這次有效 */ }
+});
+
+/* ---- 頂列：目前在哪一段、閱讀進度 ---- */
+const navLinks = [...document.querySelectorAll('.nav a')];
+const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href')));
+function updateHeader() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $('#rail').style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+  const line = innerHeight * 0.35;
+  let current = -1;
+  sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) current = i; });
+  navLinks.forEach((a, i) => (i === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+}
+
+/* ---- 主視覺：捲動 → 第幾張圖 ---- */
+const seqEl = $('#top'), stage = $('#stage'), canvas = $('#seqCanvas'), ctx = canvas.getContext('2d');
+const steps = [...document.querySelectorAll('#stepList li')].map((li) => ({
+  el: li, from: +li.dataset.from, to: +li.dataset.to, key: +li.dataset.key,
+  title: li.querySelector('b').textContent, text: li.querySelector('p').textContent,
+}));
+$('#stepTotal').textContent = String(steps.length).padStart(2, '0');
+const frames = new Array(SEQ.count).fill(null);      // 已載入的圖（Image）
+let loaded = 0, failed = 0, total = SEQ.count, target = 0, shown = 0, drawn = -1, activeStep = -1, visible = true, lastT = 0;
+const useMobile = () => Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600 || innerWidth < 760 || navigator.connection?.saveData;   // 手機（直放或橫放）用小張
+let src = useMobile() ? SEQ.mobile : SEQ.desktop;
+
+function loadOrder() {                               // 先載每一段的代表圖，再依序補齊其他張
+  const order = [0, ...steps.map((s) => s.key)];
+  if (!REDUCED) for (let step = 8; step >= 1; step = Math.floor(step / 2)) for (let i = 0; i < SEQ.count; i += step) order.push(i);
+  return [...new Set(order)].filter((i) => i >= 0 && i < SEQ.count);
+}
+function loadFrames() {
+  const queue = loadOrder();
+  total = queue.length;
+  const giveUp = Math.min(6, total - 1);   // 減少動態時只有封面＋各段代表圖，全部失敗也要收起
+  let busy = 0;
+  const next = () => {
+    while (busy < 6 && queue.length) {
+      const i = queue.shift();
+      const img = new Image();
+      img.decoding = 'async';
+      busy++;
+      img.onload = () => { frames[i] = img; loaded++; busy--; if (i === 0) stage.classList.add('is-live'); progressText(); drawn = -1; next(); };
+      img.onerror = () => { failed++; busy--; if (loaded <= 1 && failed >= giveUp) { queue.length = 0; total = loaded + failed + busy; seqEl.style.height = 'auto'; document.querySelectorAll('.scroll-hint, .seq-skip').forEach((e) => { e.style.display = 'none'; }); } progressText(); next(); };   // 前 6 張都失敗就停，不再逐張重試
+      img.src = src(i);
+    }
+  };
+  next();
+}
+function progressText() {
+  const el = $('#stageLoad');
+  if (loaded + failed >= total) { el.dataset.done = ''; el.textContent = ''; }
+  else el.textContent = `載入 ${Math.round((loaded / total) * 100)}%`;
+}
+function nearestLoaded(i) {
+  for (let d = 0; d < SEQ.count; d++) {
+    if (frames[i - d]) return i - d;
+    if (frames[i + d]) return i + d;
+  }
+  return -1;
+}
+function sizeCanvas() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
+  drawn = -1;
+}
+function draw(i) {
+  const k = nearestLoaded(i);
+  if (k < 0 || k === drawn) return;
+  const img = frames[k], cw = canvas.width, ch = canvas.height;
+  const s = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+  const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  const x = (cw - w) / 2, y = (ch - h) / 2;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(img, x, y, w, h);
+  // 圖片四邊淡出：特寫時物件會超出圖框，不淡出會在頁面中間留下硬切邊
+  ctx.globalCompositeOperation = 'destination-in';
+  const near = SEQ.wideFade ? Math.max(0, 1 - Math.min(...SEQ.wideFade.map((c) => Math.abs(k - c))) / 6) : 0;
+  const fx = 0.06 + 0.12 * near, fy = 0.12 + 0.1 * near;
+  for (const [x0, y0, x1, y1, f] of [[x, 0, x + w, 0, fx], [0, y, 0, y + h, fy]]) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(f, '#000'); g.addColorStop(1 - f, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  drawn = k;
+}
+function seqProgress() {
+  const r = seqEl.getBoundingClientRect();
+  const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'));
+  return clamp((hh - r.top) / Math.max(1, r.height - (innerHeight - hh) - innerHeight * 0.3));   // 最後 0.3 屏停在最後一張：畫面追上後圖框才鬆開
+}
+function setStep(i) {
+  if (i === activeStep) return;
+  activeStep = i;
+  steps.forEach((s, k) => (k === i ? s.el.setAttribute('aria-current', 'step') : s.el.removeAttribute('aria-current')));
+  const s = steps[i];
+  $('#stepNo').textContent = String(i + 1).padStart(2, '0');
+  $('#stepTitle').textContent = s.title;
+  $('#stepText').textContent = s.text;
+}
+/* 捲動位置 → 第幾張圖。SEQ.warp 可以讓畫面變化大的片段多分到一些捲動距離：[[捲動比例, 第幾張], …]，沒寫就平均分配 */
+function frameAt(p) {
+  const w = SEQ.warp || [[0, 0], [1, SEQ.count - 1]];
+  for (let i = 1; i < w.length; i++) {
+    const [p0, f0] = w[i - 1], [p1, f1] = w[i];
+    if (p <= p1) return f0 + ((f1 - f0) * (p - p0)) / Math.max(1e-6, p1 - p0);
+  }
+  return SEQ.count - 1;
+}
+function tick(now) {
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000);
+  lastT = now;
+  const p = seqProgress();
+  seqEl.classList.toggle('is-stepping', p > 0.035 && !(loaded <= 1 && failed > 0));   // 連續圖載不到時留在開場文字，不顯示對不上畫面的分段說明
+  target = frameAt(p);
+  const stepIndex = Math.max(0, steps.findIndex((s) => target <= s.to + 0.5));
+  setStep(stepIndex === -1 ? steps.length - 1 : stepIndex);
+  if (REDUCED) shown = seqEl.classList.contains('is-stepping') ? steps[activeStep].key : 0;   // 減少動態：開場維持封面，之後每一段只顯示一張代表圖
+  else shown += (target - shown) * (1 - Math.exp(-SEQ.damping * dt));
+  draw(Math.round(clamp(shown, 0, SEQ.count - 1)));
+  updateHeader();
+  if (visible || Math.abs(target - shown) > 0.05) requestAnimationFrame(tick);
+  else lastT = 0;
+}
+document.querySelector('.seq-intro').addEventListener('focusin', () => { if (seqEl.classList.contains('is-stepping')) scrollTo(0, 0); });
+new IntersectionObserver((entries) => {
+  visible = entries[0].isIntersecting;
+  if (visible && !lastT) requestAnimationFrame(tick);
+}).observe(seqEl);
+addEventListener('scroll', () => { if (!visible) updateHeader(); }, { passive: true });
+addEventListener('resize', () => { sizeCanvas(); updateHeader(); });
+new ResizeObserver(sizeCanvas).observe(stage);
+sizeCanvas();
+let framesStarted = false;
+const startFrames = () => { if (!framesStarted) { framesStarted = true; loadFrames(); } };
+if (document.readyState === 'complete') startFrames(); else { addEventListener('load', startFrames, { once: true }); setTimeout(startFrames, 2500); }   // 等頁面載完再抓連續圖；字型網站慢、load 遲遲不來時最多等 2.5 秒
+setStep(0);
+updateHeader();
+requestAnimationFrame(tick);
+
+/* ---- 列印前把「看細節」全部打開 ---- */
+addEventListener('beforeprint', () => document.querySelectorAll('details').forEach((d) => (d.dataset.wasOpen = d.open, d.open = true)));
+addEventListener('afterprint', () => document.querySelectorAll('details').forEach((d) => (d.open = d.dataset.wasOpen === 'true')));
+
+/* ---- 外部連結一律開新分頁 ---- */
+document.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "updatedAt": "2026-12-01T09:51:15Z",
+  "source": "TWSE OpenAPI、TPEx OpenAPI",
+  "quotes": {
+    "3260": {
+      "name": "威剛",
+      "market": "上櫃",
+      "priceLabel": "收盤價",
+      "close": 286,
+      "change": 4,
+      "changePct": 1.42,
+      "open": 282,
+      "high": 296,
+      "low": 280,
+      "volume": 9048852,
+      "date": "2026-12-01"
+    },
+    "3644": {
+      "name": "凌嘉科",
+      "market": "興櫃",
+      "priceLabel": "成交均價",
+      "close": 313.37,
+      "change": -1.26,
+      "changePct": -0.4,
+      "high": 319,
+      "low": 309,
+      "volume": 186516,
+      "date": "2026-12-01"
+    }
+  }
+}
