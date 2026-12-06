@@ -131,7 +131,9 @@ h1, h2, h3, p { margin: 0; }
 .caption {
   position: fixed; z-index: 10;
   top: clamp(92px, 14.5vh, 156px); left: var(--gutter);
-  width: fit-content; max-width: min(540px, 42vw);
+  width: fit-content;
+  /* 最寬 540px、畫面寬度的 42%；橫放的手機這類窄畫面，再扣掉右側導覽與資訊卡（寬度同 ⑥ 的 .panel），標題才不會伸到資訊卡底下 */
+  max-width: min(540px, 42vw, calc(100vw - var(--gutter) - var(--rail-r) - var(--rail-w) - 30px - clamp(340px, 27.2vw, 408px)));
   pointer-events: none;
 }
 /* 換段時：舊文字先淡出，新文字由上而下依序浮現 */
@@ -168,32 +170,49 @@ h1, h2, h3, p { margin: 0; }
 .phrase { display: inline-block; }        /* 以標點分段，換行只落在標點之後（見 JS 的 phraseHTML） */
 
 /* =====================================================================
-   ⑤ 右側段落導覽（刻度）；手機改成頂端的細進度條
+   ⑤ 段落導覽：桌機在右側一列，每一格＝段落編號＋公司名稱（沒有公司的段落寫段落名稱），
+      目前這一段放大、換成強調色；直式／窄螢幕改成頂列下方一排可以左右滑的膠囊（見 ⑩）
    ===================================================================== */
+:root {
+  --rail-w: 128px;       /* 右側導覽的寬度（資訊卡會讓出這個位置；公司名稱太長會以「…」省略） */
+  --rail-r: 8px;         /* 右側導覽離畫面右緣多遠 */
+}
 .dots {
-  position: fixed; z-index: 12; right: 8px; top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column;
+  position: fixed; z-index: 12; right: var(--rail-r); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 2px;
+  width: var(--rail-w); max-height: calc(100vh - var(--bar-h) - 24px); padding: 7px 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;       /* 段落很多、畫面又矮時，導覽自己捲動 */
+  border-radius: 14px; border: 1px solid var(--line);
+  background: rgba(10, 13, 19, .8);                  /* 和資訊卡同一種深色玻璃：3D 畫面再亮（例如光引擎近拍）字也讀得清楚 */
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
+.dots::-webkit-scrollbar { display: none; }
 .dots button {
-  position: relative; width: 40px; height: 26px; padding: 0; border: 0; border-radius: 6px;
-  background: none; cursor: pointer;
+  position: relative; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 7px;
+  width: 100%; height: 32px; padding: 0 30px 0 8px; border: 0; border-radius: 8px;
+  background: none; cursor: pointer; text-align: right;
+  transition: background .3s;
 }
+/* 右緣的刻度：目前這一段拉長、換成強調色 */
 .dots button::before {
-  content: ""; position: absolute; right: 12px; top: 50%; width: 8px; height: 2px; margin-top: -1px; border-radius: 1px;
+  content: ""; position: absolute; right: 9px; top: 50%; width: 6px; height: 2px; margin-top: -1px; border-radius: 1px;
   background: rgba(255, 255, 255, .34);
   transition: width .4s var(--ease), background .3s;
 }
-.dots button:hover::before { width: 14px; background: rgba(255, 255, 255, .8); }
-.dots button.is-active::before { width: 20px; background: var(--accent); }
-.dots button span {
-  position: absolute; right: 44px; top: 50%; transform: translate(6px, -50%);
-  padding: 6px 10px; border-radius: 6px; white-space: nowrap;
-  background: rgba(7, 9, 13, .92); border: 1px solid var(--line);
-  font-size: 12.5px; letter-spacing: .06em; color: var(--ink);
-  opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s var(--ease);
+.dots__name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; line-height: 1.25; letter-spacing: .05em; color: var(--ink-2);
+  transition: color .3s;
 }
-.dots button span b { margin-right: 8px; font: 500 11px/1 var(--f-mono); color: var(--muted); }
-.dots button:hover span, .dots button:focus-visible span { opacity: 1; transform: translate(0, -50%); }
+.dots button:not(.is-co) .dots__name { color: var(--muted); }      /* 沒有公司的段落（總覽、打開機櫃、持續布局）再淡一點，公司名稱比較跳出來 */
+.dots b { flex: none; font: 500 10.5px/1 var(--f-mono); letter-spacing: .04em; color: var(--muted); transition: color .3s; }
+.dots button:hover .dots__name { color: var(--ink); }
+.dots button:hover::before { width: 10px; background: rgba(255, 255, 255, .8); }
+.dots button.is-active { background: rgba(255, 255, 255, .06); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.dots button.is-active .dots__name { font-size: 15.5px; font-weight: 700; color: var(--accent); }
+.dots button.is-active b { color: var(--accent); }
+.dots button.is-active::before { width: 13px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dots button:focus-visible { outline-offset: -2px; }   /* 外框畫在按鈕裡面：導覽列會裁掉超出的部分（overflow），鍵盤焦點框才看得完整 */
 .progress { display: none; }
 
 /* =====================================================================
@@ -202,7 +221,7 @@ h1, h2, h3, p { margin: 0; }
    ===================================================================== */
 .panel {
   position: fixed; z-index: 11;
-  right: clamp(56px, 4.6vw, 92px);
+  right: calc(var(--rail-r) + var(--rail-w) + 14px);                  /* 讓出右側的段落導覽 */
   top: calc(var(--bar-h) + 12px); bottom: 44px; margin: auto 0;     /* 上下留白＋自動邊界＝垂直置中 */
   width: clamp(340px, 27.2vw, 408px);
   height: fit-content; max-height: calc(100vh - var(--bar-h) - 56px);
@@ -339,9 +358,9 @@ h1, h2, h3, p { margin: 0; }
   .co__actions--stick:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
   .co__actions--stick .btn { padding: 6px 10px 6px 12px; font-size: 13px; }
 }
-/* 觸控螢幕：段落導覽的每一格至少 40px 高，手指才點得準 */
+/* 觸控螢幕：段落導覽的每一格至少 36px 高，手指才點得準（直式／窄螢幕的膠囊另外設定，見 ⑩） */
 @media (pointer: coarse) and (min-height: 600px) {
-  .dots button { height: 40px; }
+  .dots button { height: 36px; }
 }
 /* 很矮的畫面（手機橫放、瀏覽器放大到 200%）：按鈕不黏底，免得把卡片內容全擠掉 */
 @media (max-height: 600px) {
@@ -595,6 +614,26 @@ body.no-webgl .hint { display: none; }
    ===================================================================== */
 @media (max-width: 760px), (max-aspect-ratio: 7/8) {
   .caption { max-width: min(540px, 72vw); }       /* 右邊沒有資訊卡，標題可以寬一點 */
+  /* 段落導覽：頂列正下方一排膠囊（編號＋公司名稱），可以左右滑；目前這一段自動捲到中間 */
+  :root { --nav-h: 44px; }
+  .caption { top: max(clamp(92px, 14.5vh, 156px), calc(var(--bar-h) + var(--nav-h) + 8px)); }
+  .dots {
+    top: var(--bar-h); left: 0; right: 0; transform: none;
+    width: auto; max-height: none; height: var(--nav-h);
+    flex-direction: row; align-items: flex-start; gap: 6px; padding: 3px var(--gutter) 0;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+  }
+  .dots button {
+    width: auto; height: 34px; padding: 0 14px 0 12px; gap: 6px; flex-direction: row-reverse;
+    border-radius: 17px; border: 1px solid var(--line-2); background: rgba(10, 13, 19, .74);
+  }
+  .dots button::before { display: none; }
+  .dots__name { font-size: 13px; }
+  .dots button.is-active { border-color: var(--accent); border-color: color-mix(in srgb, var(--accent) 75%, transparent); background: rgba(16, 20, 28, .9); background: color-mix(in srgb, var(--accent) 20%, rgba(10, 13, 19, .9)); }
+  .dots button.is-active .dots__name { font-size: 14.5px; }
   .panel {
     left: 0; right: 0; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0 auto;
     width: min(560px, calc(100vw - 20px));
@@ -653,7 +692,7 @@ body.no-webgl .hint { display: none; }
 }
 
 /* =====================================================================
-   ⑪ 手機（寬度 760px 以下）：字級、間距縮小；進度點換成頂端細進度條
+   ⑪ 手機（寬度 760px 以下）：字級、間距縮小；頂端多一條細進度條（段落導覽的膠囊見 ⑩）
    ===================================================================== */
 @media (max-width: 760px) {
   :root { --bar-h: 58px; }
@@ -661,16 +700,15 @@ body.no-webgl .hint { display: none; }
   .brand__mark { width: 26px; height: 26px; }
   .brand__name { font-size: 14.5px; }
   .chip-btn { padding: 0 7px 0 14px; font-size: 13.5px; }
-  .scrim {
-    background: linear-gradient(180deg, rgba(var(--scrim), .86) 0, rgba(var(--scrim), .7) 150px, rgba(var(--scrim), .35) 230px, rgba(var(--scrim), 0) 320px);
+  .scrim {      /* 頂列下面多了一排段落導覽，暗角跟著往下延伸同樣的高度 */
+    background: linear-gradient(180deg, rgba(var(--scrim), .86) 0, rgba(var(--scrim), .7) calc(150px + var(--nav-h)), rgba(var(--scrim), .35) calc(230px + var(--nav-h)), rgba(var(--scrim), 0) calc(320px + var(--nav-h)));
   }
-  .caption { top: calc(var(--bar-h) + 12px); max-width: calc(100vw - 2 * var(--gutter)); }
+  .caption { top: calc(var(--bar-h) + var(--nav-h) + 6px); max-width: calc(100vw - 2 * var(--gutter)); }     /* 頂列＋段落導覽的膠囊下面 */
   .caption__kicker { gap: 10px; font-size: 10.5px; }
   .caption__num { font-size: 20px; }
   .caption__kicker i { width: 20px; }
   .caption__title { margin-top: 12px; font-size: clamp(28px, 8.4vw, 36px); }
   .caption__copy { margin-top: 10px; max-width: none; font-size: 14px; line-height: 1.7; }
-  .dots { display: none; }
   .progress { display: block; position: fixed; z-index: 21; left: 0; top: 0; width: 100%; height: 2px; background: rgba(255, 255, 255, .08); }
   .progress i { display: block; height: 100%; width: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
   /* 標註：只留中文名稱，字小一點 */
@@ -714,7 +752,12 @@ body.no-webgl .hint { display: none; }
   .caption__title { margin-top: 10px; font-size: clamp(26px, 3.4vw, 40px); }
   .caption__copy { margin-top: 8px; font-size: 13.5px; line-height: 1.6; }
   .panel { bottom: 12px; top: calc(var(--bar-h) + 4px); max-height: calc(100vh - var(--bar-h) - 16px); --pad-x: 20px; --pad-b: 16px; padding-top: 18px; }
-  .dots button { height: 22px; }
+  :root { --rail-w: 112px; }                     /* 段落導覽縮小一點，把寬度留給標題和資訊卡；四個字的公司名稱放大後仍放得下 */
+  .panel { width: clamp(310px, 27.2vw, 408px); }  /* 矮又窄的視窗（手機橫拿）卡片窄一點，3D 標記才有位置；寬的矮視窗不受影響 */
+  .caption { max-width: min(540px, 42vw, calc(100vw - var(--gutter) - var(--rail-r) - var(--rail-w) - 30px - clamp(310px, 27.2vw, 408px))); }
+  .dots button { height: 24px; padding-right: 26px; }
+  .dots__name { font-size: 11.5px; }
+  .dots button.is-active .dots__name { font-size: 13px; }
   .co__actions--stick { position: static; }      /* 卡片太矮，按鈕不黏底 */
   .co__actions--stick::before { display: none !important; }
 }
@@ -722,7 +765,7 @@ body.no-webgl .hint { display: none; }
 /* 使用者偏好減少動態：關掉循環動畫與位移轉場 */
 @media (prefers-reduced-motion: reduce) {
   .mark--company .mark__dot::after, .hint i, .loader__bar i { animation: none; }
-  .caption > *, .caption.is-out > *, .panel, .drawer, body.drawer-open .drawer, .drawer-backdrop, .co__body, .sheet-more::after, .dots button::before, .dots button span, .btn__arrow { transition: none; }
+  .caption > *, .caption.is-out > *, .panel, .drawer, body.drawer-open .drawer, .drawer-backdrop, .co__body, .sheet-more::after, .dots button, .dots button::before, .dots__name, .dots b, .btn__arrow { transition: none; }
 }
 /* @endregion:css */
 </style>
@@ -872,9 +915,9 @@ try {
 /* #####################################################################
    ① 設定 CONFIG ——日常維護只需要改這一區
    ---------------------------------------------------------------------
-   • 新增公司：在 COMPANIES 加一筆，再把 id 放進某個段落的 companies。
-   • 新增段落：在 SECTIONS 加一筆（focus 填零件代號，鏡頭會自動對準）。
-     新段落要排在「用同一種零件」的內建段落旁邊，六個內建段落不能刪、順序不能換（詳見 README）。
+   • 新增公司：在 COMPANIES 加一筆，再幫它在 SECTIONS 開一個自己的段落（一段一家，往下捲時公司一家一家出現）。
+   • 新增段落：在 SECTIONS 加一筆（focus 填零件代號，鏡頭會自動對準；也可以寫自己的 camera 換個角度）。
+     新段落要排在「用同一種零件」的內建段落旁邊，七個內建段落不能刪、順序不能換（詳見 README）。
    • 新增週報：在 WEEKLY_REPORTS 加一筆（日期寫成 2026-12-07 的格式）。
    • 股價：ticker 填加引號的股票代號（例如 '3260'），排程每天早上自動抓；
      上市／上櫃／興櫃會自動判斷（興櫃公司也請照填代號）。沒有股票代號的未掛牌公司才留空字串 ''。
@@ -963,7 +1006,7 @@ const COMPANIES = {
     products: [
       '微過濾中空纖維膜，桃園龍潭自有產線紡製',
       '<span class="tag">明基透析合作</span>Qflow 客製系列的 mPES 膜材',
-      'MGN 工業濾芯（60–200 nm）與家用、戶外濾芯',
+      'MGN 工業濾心（60–200 nm）與家用、戶外濾心',
     ],
     revenue: [
       { label: '營收', value: '未公開', note: '未掛牌公司，官網與型錄未揭露營收' },
@@ -971,19 +1014,74 @@ const COMPANIES = {
     strategy: [
       '<span class="tag">公司說法</span>膜絲自用也外供模組廠，以「要素品牌」為使命',
       '<span class="tag">部門研究</span>與明基透析合作，升級路徑為放大量產',
+      '<span class="tag">媒體報導</span>陞醫生技導入 Qflow 做外泌體純化（2026-11-30，未提膜材來源）',
       '<span class="tag">待驗證</span>資料中心液冷是部門研究的延伸題，公司尚無公開動作',
     ],
     reports: [
       { label: '膜淨材料｜公司研究', url: 'company/membrane/index.html' },
     ],
     updated: '2026/12',
-    source: '膜淨官網、明基透析 Qflow 型錄、部門研究（2026/10）',
+    source: '膜淨官網、明基透析 Qflow 型錄、經濟日報（2026-11-30）、部門研究（2026/10）',
+  },
+  amc: {
+    name: '山太士',
+    ticker: '3595',
+    sector: 'gpu',
+    anchor: 'gpu',                  // 熱點掛在 GPU 封裝上：材料用在先進封裝與測試（研究研判）
+    products: [
+      '探針清潔片：晶圓測試與最終測試清潔探針',
+      '抗翹曲平衡膜：扇出、面板級封裝抑制翹曲',
+      'TBDB 暫時接著膜、雷射解膠層、研磨膠帶',
+    ],
+    revenue: [
+      { label: '2026 年 1–10 月', value: '約 6.86 億元', note: '年增約 66.4%；櫃買中心月營收' },
+      { label: '2025 年', value: '約 4.99 億元', note: '年增約 199.9%；會計師查核財報' },
+    ],
+    strategy: [
+      '<span class="tag">公司說法</span>淡出低毛利光學品，研發集中半導體材料',
+      '<span class="tag">公司說法</span>平衡膜已小量出貨，日美韓客戶認證中',
+      '<span class="tag">待驗證</span>公司稱布局玻璃基板、TGV、CPO 新材料',
+    ],
+    reports: [
+      { label: '山太士（3595）公司研究', url: 'company/amc/index.html' },
+    ],
+    updated: '2026/12',
+    source: '櫃買中心月營收（2026-10）、2025 年查核財報與年報、法說簡報（2026-12-02）、工商時報（2026-09-04）',
+  },
+  gmt: {
+    name: '高明鐵',
+    ticker: '4573',
+    sector: 'cpo',
+    anchor: 'fau',                  // 熱點掛在「光引擎耦合」段落那顆光引擎的光纖陣列（FAU）上：耦光設備把它對準矽光子晶片
+    products: [
+      'TX／RX 光纖陣列（FAU）主動耦光機',
+      '雷射雙透鏡主動對位、多器件耦合機',
+      '矽光晶圓級光測系統、六軸史都華平台',
+    ],
+    revenue: [
+      { label: '2026 年 1–10 月', value: '約 16.09 億元', note: '年增約 228.4%；櫃買中心月營收' },
+      { label: '2025 年', value: '約 6.03 億元', note: '年減約 3.2%；會計師查核財報' },
+    ],
+    strategy: [
+      '<span class="tag">公司說法</span>1.6T 耦光設備已在多家矽光模組廠交機',
+      '<span class="tag">待驗證</span>公司稱主攻 CPO 光引擎耦合組裝與測試',
+      '<span class="tag">研調觀點</span>若被動對位普及，主動對位設備需求恐降',
+    ],
+    reports: [
+      { label: '高明鐵（4573）公司研究', url: 'company/gmt/index.html' },
+    ],
+    updated: '2026/12',
+    source: '櫃買中心月營收（2026-10）、2025 年查核財報、官網與型錄、新聞稿與 TechNews、TrendForce（2026-11）',
   },
 };
 
 /* 捲動段落：依序排列。每段 = 一個標題＋一行文案（固定在左上）。
+   ★ 一段介紹一家公司：往下捲時公司一家一家出現，右側導覽也會一格一個公司名稱。
+     同一個零件有好幾家公司時，各自開一段、排在一起（可以共用同一個 3D 階段，用自己的 camera 換個角度看，見 README）。
    focus：這一段要發亮的零件（段落有公司時，這些零件可以點）；
-   companies：資訊卡要顯示的公司（可以放好幾家，會自動出現分頁與各自的熱點）；
+   companies：資訊卡要顯示的公司（建議一段一家；放好幾家時會自動出現分頁與各自的熱點）；
+   nav：右側段落導覽上的短名稱（可省略：有公司的段落顯示公司名稱，沒有公司的段落顯示 title）；
+   stage：這一段用哪一個 3D 拆解階段（可省略，會依 focus 自動決定，見下方 STAGES 的說明）；
    showIndex：true 表示這一段的資訊卡顯示「研究索引」（所有公司＋最新週報），通常只放在最後一段；
    callouts：零件細線標籤。side（'left'）與 lift（距離，px）是「偏好」，畫面擠的時候會自動換邊、調整或隱藏。
              手機畫面小，只顯示清單裡的前三個，所以重要的請寫在前面。
@@ -995,6 +1093,7 @@ const SECTIONS = [
   /* camera＝桌機鏡頭（機櫃偏右，讓出左上角文案）；cameraPortrait＝直式螢幕（手機）鏡頭，機櫃置中 */
   { id: 'intro',   tag: 'OVERVIEW',
     title: 'AI 機櫃拆解',
+    nav: '總覽',                    // 右側段落導覽上的短名稱（可省略：有公司的段落顯示公司名稱，沒有公司的顯示 title）
     copy: '一座液冷 AI 機櫃，串起記憶體、光通訊與散熱的投資地圖。往下捲動，一層一層拆開。',
     focus: [], companies: [],
     camera:         { pos: [2.9, 1.5, 4.5], target: [-0.52, 1.4, 0.32] },
@@ -1020,7 +1119,7 @@ const SECTIONS = [
   { id: 'compute', tag: 'COMPUTE TRAY',
     title: '運算托盤',
     copy: '一片托盤上集中了 GPU、CPU、記憶體與水冷板，是機櫃裡可抽換的基本算力單位。',
-    focus: ['gpu'], companies: [],
+    focus: ['gpu'], companies: ['amc'],
     callouts: [
       { part: 'gpu',       text: 'GPU',      en: 'Accelerator', lift: 30 },
       { part: 'cpu',       text: 'CPU',      en: 'Host CPU',    lift: 44, side: 'left' },
@@ -1059,6 +1158,21 @@ const SECTIONS = [
     ],
     camera: { pos: [0.69, 2.54, 2.44], target: [-0.02, 1.6, 1.11] } },
   /* @endregion:sec-cpo */
+
+  /* @region:sec-oe */
+  /* 接在 CPO 後面：鏡頭推近右側一顆光引擎，看光纖陣列（FAU）降下、微調對準、光開始流動（3D 動作見時間軸 tl-oe） */
+  { id: 'oe',      tag: 'OPTICAL ENGINE',
+    title: '光引擎耦合',
+    copy: '光纖陣列要和矽光子晶片的光路對準到微米以下：一邊量光功率、一邊微調找最大值，對準後用 UV 膠固定。',
+    focus: ['cpo'], companies: ['gmt'],
+    callouts: [
+      { part: 'pic',      text: '矽光子晶片', en: 'Photonic IC',  lift: 96, side: 'left' },     // 抬高一點，不擋住 FAU 和晶片的接合處（對位、UV 都在那裡）
+      { part: 'oe-fiber', text: '光纖帶',     en: 'Fiber ribbon', lift: 40 },
+      { part: 'oe',       text: '散熱蓋',     en: 'Engine lid',   lift: 24, side: 'left' },
+    ],
+    camera:         { pos: [0.268, 1.703, 0.989], target: [0.121, 1.578, 1.033] },
+    cameraPortrait: { pos: [0.205, 1.672, 1.0], target: [0.121, 1.576, 1.033] } },
+  /* @endregion:sec-oe */
 
   /* @region:sec-thermal */
   { id: 'thermal', tag: 'LIQUID COOLING',
@@ -1153,13 +1267,18 @@ for (const w of WEEKLY_REPORTS) w.tags = dropHoles(asList(w.tags), '週報的 ta
 const N = SECTIONS.length;
 
 /* ---- 段落與「拆解階段」----
-   3D 拆解動畫是照六個階段編排的，內建段落的 id 就是階段名稱：
-     open（打開機櫃）→ compute（運算托盤）→ memory（記憶體）→ cpo → thermal（液冷）→ pipeline（機櫃收合）
+   3D 拆解動畫是照七個階段編排的，內建段落的 id 就是階段名稱：
+     open（打開機櫃）→ compute（運算托盤）→ memory（記憶體）→ cpo → oe（光引擎耦合）→ thermal（液冷）→ pipeline（機櫃收合）
+   oe 是 cpo 的「子階段」（SUB_STAGES）：交換托盤維持 CPO 拆好的樣子，鏡頭推近一顆光引擎再多演一段；
+   所以 CPO 的「收回」動畫會等到 oe 結束之後才開始（見下方 T 的說明）。
    新增的段落會依 focus 自動歸到其中一個階段，沿用那個階段的 3D 狀態（鏡頭、標籤、公司則是它自己的）：
      gpu → compute；memory、storage → memory；cpo → cpo；thermal → thermal；power 或沒寫 focus → pipeline
-   也可以在段落裡寫 stage: 'memory' 直接指定。
-   ★ 新段落要排在「同一階段的內建段落」旁邊，動畫才會延續過去；六個內建段落不能刪除，順序也不能對調。 */
-const STAGES = ['open', 'compute', 'memory', 'cpo', 'thermal', 'pipeline'];
+     （focus 是 cpo、又緊接在 oe 段落後面的新段落，會沿用 oe：交換托盤不會在兩段之間收回去）
+   也可以在段落裡寫 stage: 'memory'（或 'oe' 等）直接指定。
+   ★ 新段落要排在「同一階段的內建段落」旁邊，動畫才會延續過去；七個內建段落不能刪除，順序也不能對調。 */
+const STAGES = ['open', 'compute', 'memory', 'cpo', 'oe', 'thermal', 'pipeline'];
+const SUB_STAGES = { oe: 'cpo' };          // 子階段：沿用主階段拆好的狀態，緊接在主階段後面
+const SUB_HOLD = 0.12;                     // 近拍子階段（oe）過了段落中心後，鏡頭先停多久（段）；主階段的收回動畫跟著延後同樣的量
 const STAGE_OF_FOCUS = { gpu: 'compute', memory: 'memory', storage: 'memory', cpo: 'cpo', thermal: 'thermal', power: 'pipeline' };
 function stageOf(section, index) {
   if (section.stage) return section.stage;
@@ -1170,7 +1289,14 @@ function stageOf(section, index) {
   return STAGE_OF_FOCUS[section.focus[0]] || 'pipeline';
 }
 const SECTION_STAGE = SECTIONS.map(stageOf);
-/* 每個階段涵蓋第幾段到第幾段：以內建段落為中心，往前後延伸到相鄰、同階段的段落 */
+/* 依 focus 自動歸類的段落，如果緊接在「同一個主階段的子階段」後面（例如 focus 是 cpo、排在 oe 段落後面），就沿用那個子階段 */
+SECTIONS.forEach((s, i) => {
+  if (i === 0 || s.stage || STAGES.includes(s.id)) return;
+  const prev = SECTION_STAGE[i - 1];
+  if (SUB_STAGES[prev] && SUB_STAGES[prev] === SECTION_STAGE[i]) SECTION_STAGE[i] = prev;
+});
+/* 每個階段涵蓋第幾段到第幾段：以內建段落為中心，往前後延伸到相鄰、同階段的段落。
+   until＝這個階段「拆好的狀態」維持到第幾段：通常就是 last；後面緊接著它的子階段時，延到子階段的最後一段再加 SUB_HOLD */
 const STAGE_RUN = {};
 for (const stage of STAGES) {
   let home = SECTIONS.findIndex((s) => s.id === stage);
@@ -1179,14 +1305,20 @@ for (const stage of STAGES) {
   let first = home, last = home;
   while (first > 0 && SECTION_STAGE[first - 1] === stage) first--;
   while (last < N - 1 && SECTION_STAGE[last + 1] === stage) last++;
-  STAGE_RUN[stage] = { first, last };
+  STAGE_RUN[stage] = { first, last, until: last };
+}
+for (const [sub, main] of Object.entries(SUB_STAGES)) {
+  const a = STAGE_RUN[main], b = STAGE_RUN[sub];
+  if (a && b && b.first === a.last + 1) a.until = b.last + SUB_HOLD;
 }
 /* T('memory', -0.3)＝「記憶體階段開始前 0.3 段」的捲動進度；T('memory', 0.5)＝「記憶體階段結束後 0.5 段」。
-   階段只有一段時，兩者就是那一段的前後。階段不存在時回傳 null（用到它的動畫會略過，並在主控台提醒）。 */
+   階段只有一段時，兩者就是那一段的前後。主階段後面緊接著子階段時（cpo → oe），「結束後」從子階段的最後一段再加 SUB_HOLD 段算起
+   （讓近拍鏡頭先停一下），所以 T('cpo', 0.3) 是 oe 段落中心之後 0.12＋0.3 段：交換托盤在 oe 段落裡還是拆開的。
+   階段不存在時回傳 null（用到它的動畫會略過，並在主控台提醒）。 */
 const T = (stage, off = 0) => {
   const run = STAGE_RUN[stage];
   if (!run) return null;
-  return (off < 0 ? run.first : run.last) + off;
+  return (off < 0 ? run.first : run.until) + off;
 };
 
 /* #####################################################################
@@ -1204,7 +1336,7 @@ if (threeLoaded) {
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 60);
-const FX = { back: 0, dim: 0, spotDim: 0 };   // 由時間軸控制的全域效果：機櫃後退、機櫃變暗、聚光燈收斂
+const FX = { back: 0, dim: 0, spotDim: 0, oeGlow: 0, oeLink: 1 };   // 由時間軸控制的全域效果：機櫃後退、機櫃變暗、聚光燈收斂；oeGlow、oeLink＝光引擎耦合段落的主角光引擎發亮、光纖裡的光（見 tl-oe）
 const PART = {};          // 零件錨點：PART['hbm'] = Object3D
 const COMP_MESHES = {};   // 每個零件代號底下可點擊的 mesh
 const MAT_RECORDS = [];   // 所有材質（用於發光、變暗）
@@ -4048,7 +4180,8 @@ function buildHeroSwitch(th) {
   const parts = { group: g, engines: [], els: [] };
   cpoChassis(g, parts, th);      // 機殼、上蓋、主機板
   cpoPackage(g, parts);          // 封裝基板、交換晶片、16 顆光引擎
-  cpoFibers(g);                  // 光纖帶、保偏光纖、理線夾、理線盒、前面板跳線
+  cpoFibers(g, parts);           // 光纖帶、保偏光纖、理線夾、理線盒、前面板跳線
+  cpoFocusEngine(parts);         // 「光引擎耦合」段落的主角：右側一顆光引擎的光纖陣列、光流、UV 光
   cpoFrontPanel(g, parts);       // MPO 接頭、ELS 模組
   cpoPower(g);                   // 電源輸入、多相電源、管理模組
   cpoColdPlate(g, parts);        // 冷板、軟管、後方快接頭
@@ -4100,10 +4233,27 @@ function cpoPackage(g, parts) {
     g.add(engine.obj);
     parts.engines.push(engine);
   }
-  // 標註用的錨點（掛在散熱蓋上）：公司熱點在右側那排，「光引擎」的說明在左側最前面那顆
-  const byPlace = (x, z) => parts.engines.find((e) => Math.abs(e.obj.position.x - x) < 0.001 && Math.abs(e.obj.position.z - z) < 0.001);
-  addAnchor(byPlace(L.ring, L.cz + 0.5 * L.oePitch).lid, 'oe', [0, 0.0074, -0.0062]);
-  addAnchor(byPlace(-L.ring, L.cz + 1.5 * L.oePitch).lid, 'oe-ring', [0, 0.0074, -0.0062]);
+  // 標註用的錨點（掛在散熱蓋上）：「光引擎耦合」段落的主角在右側那排，「光引擎」的說明在左側最前面那顆
+  const byPlace = ([x, z]) => parts.engines.find((e) => Math.abs(e.obj.position.x - x) < 0.001 && Math.abs(e.obj.position.z - z) < 0.001);
+  const focus = byPlace(cpoFocusSpot());
+  addAnchor(focus.lid, 'oe', [0, 0.0074, -0.0062]);
+  addAnchor(focus.fau, 'fau', [0, 0.0062, 0.0087]);                  // 光纖陣列（FAU）上緣：高明鐵的熱點
+  addAnchor(focus.obj, 'pic', [0, 0.0031, 0.001]);                   // 矽光子晶片（散熱蓋浮起後露出來的那一截）
+  addAnchor(byPlace([-L.ring, L.cz + 1.5 * L.oePitch]).lid, 'oe-ring', [0, 0.0074, -0.0062]);
+  // 主角光引擎的材質另外複製一份：耦合完成時只有它發亮（userData.fx：每幀額外加上 FX.oeGlow 的亮度，見 updateMaterials）
+  focus.obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.userData.fx = { add: 'oeGlow' };
+  });
+  focus.home = focus.obj.position.clone();
+  parts.focus = focus;
+}
+
+/* 「光引擎耦合」段落的主角：右側由前數來第二顆光引擎（托盤座標 [x, z]） */
+function cpoFocusSpot() {
+  const L = CPO_LAYOUT;
+  return [L.ring, L.cz + 0.5 * L.oePitch];
 }
 
 /* 方形框（外邊長 outer、內邊長 inner、高 h）：底面在 y＝0，邊緣帶一點倒角好讓金屬有高光 */
@@ -4124,19 +4274,22 @@ function cpoFrameGeo(outer, inner, h) {
 
 /* 一顆光引擎（本地座標：原點在基板表面、+z＝朝外，也就是光纖出口的方向）
    由下而上：載板 → 驅動晶片（EIC）＋矽光子晶片（PIC）→ 散熱蓋；外緣是光纖陣列（FAU）與光纖接頭。
-   回傳 { obj, lid }：lid 是散熱蓋的群組，爆炸圖時會單獨浮起來，露出底下的晶片 */
+   回傳 { obj, lid, fau }：lid 是散熱蓋的群組，爆炸圖時會單獨浮起來，露出底下的晶片；
+   fau 是光纖陣列＋光纖接頭的群組，「光引擎耦合」段落裡會單獨抬起、降下對準 */
 function cpoEngine() {
   const { w, d } = CPO_LAYOUT.oe;
   const obj = new THREE.Group();
   addBox(obj, [w, 0.0018, d], M.s_oeBase, [0, 0.0009, 0]);
   addBox(obj, [0.025, 0.001, 0.008], M.s_eic, [0, 0.0023, -0.011]);
   addBox(obj, [0.028, 0.0012, 0.017], M.s_pic, [0, 0.0024, 0.0025]);
-  addBox(obj, [0.021, 0.003, 0.006], M.s_fau, [0, 0.0045, 0.0087]);
-  addBox(obj, [0.018, 0.004, 0.009], M.s_ferrule, [0, 0.0042, 0.0178], { r: 0.0008 });
+  const fau = new THREE.Group();
+  addBox(fau, [0.021, 0.003, 0.006], M.s_fau, [0, 0.0045, 0.0087]);
+  addBox(fau, [0.018, 0.004, 0.009], M.s_ferrule, [0, 0.0042, 0.0178], { r: 0.0008 });
+  obj.add(fau);
   const lid = new THREE.Group();
   addBox(lid, [0.034, 0.0038, 0.0195], M.s_oeLid, [0, 0.0054, -0.0062]);
   obj.add(lid);
-  return { obj, lid };
+  return { obj, lid, fau };
 }
 
 /* ---- 光纖 ---- */
@@ -4226,15 +4379,24 @@ function cpoClip(parent, [x, z], length, along) {
 }
 
 /* 全部的光纖：光引擎 → 走道 → 理線盒 → 前面板，加上理線夾與理線盒本體 */
-function cpoFibers(g) {
+function cpoFibers(g, parts) {
   const L = CPO_LAYOUT, sh = L.shuffle, rnd = seeded(12);
   const yOut = L.subTop + 0.0042;                 // 光纖離開光引擎的高度
   const yBox = L.board.top + 0.005;               // 進出理線盒的高度
+  const [focusX, focusZ] = cpoFocusSpot();
+  parts.focusFibers = [];
   // 16 顆光引擎 → 理線盒：資料光纖帶（一半往外送、一半往回收）＋保偏光纖（雷射光往引擎送）
   cpoRoutes().forEach((rt, i) => {
-    cpoAddFiber(g, cpoFiberPath(rt.ribbon, L.bend, yOut, yBox), 0.0055, 0.0006, M.s_ribbon, i % 2 === 1, rnd());
-    cpoAddFiber(g, cpoFiberPath(rt.laser, L.bend - L.lanePitch / 2, yOut, yBox), 0.0016, 0.0016, M.s_laser, true, rnd());
+    const ribbon = { pts: cpoFiberPath(rt.ribbon, L.bend, yOut, yBox), w: 0.0055, t: 0.0006, mat: M.s_ribbon, flip: i % 2 === 1, phase: rnd() };
+    const laser = { pts: cpoFiberPath(rt.laser, L.bend - L.lanePitch / 2, yOut, yBox), w: 0.0016, t: 0.0016, mat: M.s_laser, flip: true, phase: rnd() };
+    const focus = Math.abs(rt.x - focusX) < 0.001 && Math.abs(rt.z - focusZ) < 0.001;
+    for (const f of [ribbon, laser]) {
+      // 主角光引擎的兩條光纖用自己的材質：光纖陣列抬起來（還沒對準）時，裡面的光會暗掉；耦合完成時更亮（userData.fx，見 updateMaterials）
+      f.mesh = cpoAddFiber(g, f.pts, f.w, f.t, focus ? f.mat.clone() : f.mat, f.flip, f.phase);
+      if (focus) { f.mesh.userData.fx = { mul: 'oeLink', add: 'oeGlow' }; parts.focusFibers.push(f); }
+    }
   });
+  addAnchor(g, 'oe-fiber', parts.focusFibers[0].pts[Math.round(parts.focusFibers[0].pts.length * 0.12)].toArray());   // 主角光引擎的資料光纖帶（剛離開光引擎那一段）
   // 理線夾：兩側走道各兩個、前排一個、後排 U 形轉彎各一個
   const lanesX = L.lane0 + 2.5 * L.lanePitch - L.lanePitch / 4, lanesW = 6 * L.lanePitch + 0.008;
   for (const sx of [-1, 1]) {
@@ -4260,6 +4422,82 @@ function cpoFibers(g) {
     const fx = x + (k - 1.5) * 0.004;
     cpoAddFiber(g, cpoFiberPath([[fx, zBox], [fx, zFront - 0.106]], 0, yBox, L.els.y, { rise: 0.05 }), 0.0016, 0.0016, M.s_laser, true, rnd());
   }
+}
+
+/* ---- 「光引擎耦合」段落的主角光引擎（動作在時間軸 tl-oe）----
+   • 光纖陣列（FAU）抬起再降下、左右微調：兩條光纖的起點跟著它走（bend），離起點越遠動得越少，6 公分之後完全不動
+   • 對位細線：FAU 抬起時，從它的落點往上畫兩條細線（和冷板爆炸圖同一種線）
+   • 光流：沿資料光纖帶從光引擎一路亮到理線盒（光纖帶中間一條發光的亮芯，用 drawRange 控制亮到哪裡，前端一顆光點）
+   • UV 光：對準後在接合處閃一下（UV 膠固化）
+   這些附加物件都不參與點擊判斷（raycast 設成空函式），也不投影 */
+function cpoFocusEngine(parts) {
+  const e = parts.focus;
+  const noPick = (o) => { o.raycast = () => {}; o.castShadow = false; return o; };
+  // 對位細線：從 FAU 的落點（底面）往上，在 FAU 的兩端；長度（scale.y）＝ FAU 抬起的高度
+  e.guides = new THREE.Group();
+  e.guides.position.set(0, 0.003, 0.0087);
+  e.guides.scale.y = 0.0001;
+  for (const sx of [-1, 1]) noPick(addBox(e.guides, [0.0005, 1, 0.0005], M.s_guide, [sx * 0.0098, 0.5, 0], { cast: false }));
+  e.obj.add(e.guides);
+
+  // 光流：資料光纖帶中間一條發光的亮芯，外面一圈淡淡的光暈（兩條都用 drawRange 控制亮到哪裡）
+  const ribbon = parts.focusFibers[0];
+  const glow = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const core = { w: ribbon.w * 0.34, t: ribbon.t + 0.0009 };        // 亮芯：比光纖帶窄、略高一點
+  const halo = { w: ribbon.w * 1.7, t: ribbon.t + 0.0005 };         // 光暈：比光纖帶寬，透到兩旁的板子上
+  e.flows = [[core, glow('#f1edff'), 1], [halo, glow('#7f62ff'), 0.32]].map(([size, mat, strength]) => {
+    const mesh = noPick(new THREE.Mesh(cpoRibbonGeo(ribbon.pts, size.w, size.t, ribbon.flip, ribbon.phase), mat));
+    mesh.visible = false;
+    mesh.renderOrder = 2;
+    mesh.userData.strength = strength;
+    ribbon.mesh.parent.add(mesh);
+    return { ...ribbon, ...size, mesh };
+  });
+  e.flowSegments = ribbon.pts.length - 1;
+
+  // 光點（光流的前端）與 UV 光：同一張柔光貼圖的兩個 Sprite
+  const soft = canvasTexture(64, 64, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(225,215,255,0.9)');
+    r.addColorStop(0.45, 'rgba(150,120,255,0.35)'); r.addColorStop(1, 'rgba(120,90,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  }, { repeat: false });
+  const sprite = (color, size) => {
+    const sp = noPick(new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+    sp.scale.set(size, size, 1);
+    sp.visible = false;
+    return sp;
+  };
+  e.head = sprite('#e4dcff', 0.016);
+  ribbon.mesh.parent.add(e.head);
+  e.uv = sprite('#8a6bff', 0.03);
+  e.uv.position.set(0, 0.0045, 0.0062);           // FAU 和矽光子晶片的接合處
+  e.obj.add(e.uv);
+
+  // 讓光纖起點跟著 FAU 走：offset＝FAU 在托盤座標裡離原位多遠
+  const reach = 0.06;
+  const bendable = [...parts.focusFibers, ...e.flows];
+  for (const f of bendable) {
+    let d = 0;
+    f.weight = f.pts.map((p, k) => { if (k) d += p.distanceTo(f.pts[k - 1]); return 1 - smooth(clamp(d / reach)); });
+    f.moved = f.pts.map((p) => p.clone());
+  }
+  const applied = new THREE.Vector3();
+  e.bend = (offset) => {
+    if (offset.distanceToSquared(applied) < 1e-12) return;
+    applied.copy(offset);
+    for (const f of bendable) {
+      f.moved.forEach((p, k) => p.copy(f.pts[k]).addScaledVector(offset, f.weight[k]));
+      const fresh = cpoRibbonGeo(f.moved, f.w, f.t, f.flip, f.phase);
+      for (const key of ['position', 'normal']) {
+        f.mesh.geometry.attributes[key].array.set(fresh.attributes[key].array);
+        f.mesh.geometry.attributes[key].needsUpdate = true;
+      }
+      fresh.dispose();
+      f.mesh.geometry.computeBoundingSphere();
+    }
+  };
+  e.flowPoint = (k) => e.flows[0].moved[Math.min(k, e.flows[0].moved.length - 1)];     // 光流前端在第 k 個取樣點的位置
 }
 
 /* 同一個小零件重複很多次：用 InstancedMesh 一次畫完（spots＝每一個的中心點 [x, y, z]） */
@@ -4962,6 +5200,7 @@ function prepareMaterials() {
         comp: o.userData.component || null,
         dimmable: !o.userData.hero,
         heroGroup: o.userData.heroGroup || null,      // 屬於哪一片主角托盤（它還停在機櫃裡時也要跟著變暗）
+        fx: o.userData.fx || null,                    // { add: 'oeGlow' }＝亮度再加上 FX.oeGlow；{ mul: 'oeLink' }＝亮度乘上 FX.oeLink
       });
     }
   });
@@ -4978,7 +5217,7 @@ const CHANNELS = new Map();
 function track(obj, prop, keys, mode = 'add') {
   if (!obj) return;
   if (keys.some((k) => k[0] == null)) {                 // 用到不存在的階段（內建段落被刪掉了）：略過這條動畫
-    if (!track.warned) console.warn('有拆解動畫找不到對應的段落而被略過，請確認六個內建段落（open、compute、memory、cpo、thermal、pipeline）都還在。');
+    if (!track.warned) console.warn(`有拆解動畫找不到對應的段落而被略過，請確認${STAGES.length}個內建段落（${STAGES.join('、')}）都還在。`);
     track.warned = true;
     return;
   }
@@ -5132,6 +5371,60 @@ function buildTimeline() {
   });
   /* @endregion:tl-switch */
 
+  /* @region:tl-oe */
+  /* ---- 光引擎耦合（oe，CPO 的子階段）：交換托盤維持 CPO 拆好的樣子，鏡頭推近右側一顆光引擎 →
+          引擎微微抬起，光纖陣列（FAU）跟著抬離 → FAU 沿著對位細線降下 → 左右微調，找光功率最大的位置
+          （這顆引擎的光纖裡，光隨著對準程度一閃一閃）→ UV 光一閃（膠固化）→ 光沿著光纖帶一路亮出去、光引擎發亮。
+          往下捲離開時：光淡出、引擎放回原位，接著才是 CPO 的收回動畫（T('cpo', 正數) 從 oe 段落中心再加 SUB_HOLD 算起）。
+          下面的數字是「相對 oe 段落的捲動位置」：-0.5＝段落前半段，0＝段落正中央 ---- */
+  const e = hs.focus;
+  if (e && T('oe') != null) {
+    const oe = (shape) => shape.map(([off, v]) => [T('oe', off), v]);
+    const OE = { flow: 0, front: 0, uv: 0 };
+    const FAU_UP = 0.026;                                  // FAU 抬多高（公尺）
+    const fauKeys = oe([[-0.38, 0], [-0.26, FAU_UP], [-0.22, FAU_UP], [-0.12, 0.001], [-0.06, 0]]);
+    track(e.obj.position, 'y', oe([[-0.4, 0], [-0.28, 0.007], [0.04, 0.007], [0.14, 0]]));          // 引擎抬起 7 mm
+    track(e.fau.position, 'y', fauKeys);                                                                 // FAU 抬起 → 降下
+    track(e.fau.position, 'x', oe([[-0.13, 0], [-0.105, 0.0026], [-0.082, -0.0017], [-0.064, 0.0008], [-0.05, 0]]));   // 左右微調（一步比一步小）
+    track(e.guides.scale, 'y', fauKeys.map(([p, v]) => [p, Math.max(v, 0.0001)]), 'set');              // 對位細線＝FAU 離落點的高度
+    track(OE, 'uv', oe([[-0.055, 0], [-0.035, 1], [-0.005, 0]]), 'set');                                // UV 光一閃
+    track(OE, 'front', oe([[-0.04, 0], [0, 1]]), 'set');                                                // 光沿光纖帶跑到哪裡（0～1）
+    track(OE, 'flow', oe([[-0.04, 0], [-0.03, 1], [0.04, 1], [0.14, 0]]), 'set');                       // 光流亮度
+    track(FX, 'oeGlow', oe([[-0.035, 0], [0, 1.6], [0.04, 1.6], [0.14, 0]]), 'set');                    // 光引擎發亮
+
+    const offset = new THREE.Vector3();
+    let clock = 0;
+    HOOKS.tick.push((dt) => {
+      clock += dt;
+      e.guides.visible = e.guides.scale.y > 0.0006;
+      // 光纖起點跟著 FAU 走：FAU 在托盤座標裡離原位多遠
+      offset.copy(e.fau.position).applyEuler(e.obj.rotation).add(e.obj.position).sub(e.home);
+      e.bend(offset);
+      // 耦合程度：FAU 貼合（高度 0）而且左右對準（偏移 0）時最亮——微調時光一閃一閃，就是在找光功率最大的位置
+      const seated = 1 - smooth(clamp(e.fau.position.y / 0.003));
+      FX.oeLink = seated * Math.exp(-((e.fau.position.x / 0.0011) ** 2));
+      // 光流：亮到第幾段（drawRange 一段＝18 個索引），前端一顆光點
+      const k = Math.round(OE.front * e.flowSegments);
+      const lit = OE.flow > 0.01 && k > 0;
+      const breathe = REDUCED ? 1 : 0.88 + 0.12 * Math.sin(clock * 3);
+      for (const { mesh } of e.flows) {
+        mesh.visible = lit;
+        if (!lit) continue;
+        mesh.geometry.setDrawRange(0, k * 18);
+        mesh.material.opacity = OE.flow * mesh.userData.strength * breathe;
+      }
+      e.head.visible = lit && OE.front < 0.995;
+      if (e.head.visible) {
+        e.head.position.copy(e.flowPoint(k));
+        e.head.position.y += 0.0012;
+        e.head.material.opacity = OE.flow;
+      }
+      e.uv.visible = OE.uv > 0.01;
+      e.uv.material.opacity = OE.uv;
+    });
+  }
+  /* @endregion:tl-oe */
+
   /* @region:tl-cooling */
   /* ---- 液冷：過濾罐從維修艙向後抽出 → 濾杯旋開下降、濾心露出（頭座／濾心／濾杯三層分開）→ 再裝回去 ----
      下面三組是動作的「時間形狀」：[相對「液冷」段落的捲動位置, 完成度 0~1]。
@@ -5239,11 +5532,34 @@ let fitScale = 1;                // 窄螢幕為了讓主體入鏡而拉遠的�
 buildCams();
 const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
 
+let camSway = 1;          // 鏡頭晃動、機櫃漂浮的幅度（0～1，鏡頭越貼近越小）
+/* 近拍鏡頭（離主體 CLOSE_UP 公尺以內，例如「光引擎耦合」）和前後段落之間不直接環繞：
+   離開時先沿著視線往後退（同時開始環繞），PULL_BACK 公尺外才接上一般的環繞；進場則反過來，先環繞到視線的延長線上、最後一段推近。
+   鏡頭才不會從托盤和浮起的上蓋之間穿過。兩端都不是近拍時（其他段落之間）完全照舊。 */
+const CLOSE_UP = 0.6, PULL_BACK = 1.3, CLOSE_HOLD = SUB_HOLD;      // CLOSE_HOLD：過了近拍段落中心後，鏡頭先停多久（段）
+const isCloseUp = (c) => (c.close ??= c.p.distanceTo(c.t) < CLOSE_UP);                                      // 算一次就記在 CAMS 裡（視窗改變時 CAMS 會重建）
+const backedOff = (c) => (c.back ??= { p: c.p.clone().sub(c.t).setLength(PULL_BACK).add(c.t), t: c.t });     // 視線延長線上 PULL_BACK 公尺外的位置
+const _push = new THREE.Vector3();
 /* 以機櫃中軸為圓心做「環繞」插值，鏡頭不會穿過機櫃 */
 function cameraAt(p) {
   const i = Math.max(0, Math.min(N - 2, Math.floor(p)));
-  const f = N > 1 ? easeInOut(clamp(p - i)) : 0;
-  const a = CAMS[i], b = CAMS[Math.min(N - 1, i + 1)];
+  let raw = N > 1 ? clamp(p - i) : 0;
+  // 離開近拍前先停一下：光淡出、引擎放回原位的動作才看得到（主階段的收回也延後了同樣的 SUB_HOLD，托盤上蓋不會在鏡頭前落下）
+  if (N > 1 && isCloseUp(CAMS[i]) && !isCloseUp(CAMS[Math.min(N - 1, i + 1)])) raw = clamp((raw - CLOSE_HOLD) / (1 - CLOSE_HOLD));
+  const f = easeInOut(raw);
+  let a = CAMS[i], b = CAMS[Math.min(N - 1, i + 1)];
+  _push.set(0, 0, 0);
+  if (isCloseUp(a) !== isCloseUp(b)) {
+    if (isCloseUp(a)) {                         // 離開近拍：前 45% 退回視線上的遠處（smoother：起步加速度為零，不會一停完就猛退）
+      const far = backedOff(a);
+      _push.subVectors(a.p, far.p).multiplyScalar(1 - smoother(clamp(raw / 0.45)));
+      a = far;
+    } else {                                    // 進入近拍：40%～85% 之間沿著視線推近
+      const far = backedOff(b);
+      _push.subVectors(b.p, far.p).multiplyScalar(smooth(clamp((raw - 0.4) / 0.45)));
+      b = far;
+    }
+  }
   camTarget.lerpVectors(a.t, b.t, f);
   const ra = Math.hypot(a.p.x, a.p.z), rb = Math.hypot(b.p.x, b.p.z);
   const ta = Math.atan2(a.p.x, a.p.z);
@@ -5251,13 +5567,15 @@ function cameraAt(p) {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   const th = ta + d * f, r = ra + (rb - ra) * f;
-  camPos.set(Math.sin(th) * r, a.p.y + (b.p.y - a.p.y) * f, Math.cos(th) * r);
+  camPos.set(Math.sin(th) * r, a.p.y + (b.p.y - a.p.y) * f, Math.cos(th) * r).add(_push);
   // 直式螢幕：拉遠一點，讓主體完整入鏡
   camPos.sub(camTarget).multiplyScalar(fitScale).add(camTarget);
-  // 微微的呼吸感
+  // 微微的呼吸感。鏡頭貼得很近時（例如「光引擎耦合」只離零件 20 公分）晃動要跟著變小，
+  // 否則幾公分的晃動就是好幾度的角度；離主體 1.2 公尺以上（其他段落都是）維持原本的幅度
+  camSway = clamp(camPos.distanceTo(camTarget) / 1.2) ** 2;
   if (!REDUCED) {
-    camPos.x += Math.sin(state.time * 0.23) * 0.05;
-    camPos.y += Math.sin(state.time * 0.31) * 0.025;
+    camPos.x += Math.sin(state.time * 0.23) * 0.05 * camSway;
+    camPos.y += Math.sin(state.time * 0.31) * 0.025 * camSway;
   }
 }
 
@@ -5695,9 +6013,15 @@ function measureView() {
     for (const mk of marks) if (mk.below) { mk.options = pillOptions(mk.lift0, true); mk.cur = -1; }
   }
   $('#marks').style.setProperty('--gap', `${VIEW.gap}px`);
-  // 可以放標籤的範圍：避開頂列、右側段落導覽與畫面邊緣
-  const dotsWidth = $('#dots').offsetWidth ? 48 : 10;
-  VIEW.safe = { x0: 10, y0: $('.topbar').offsetHeight - 6, x1: VIEW.w - dotsWidth, y1: VIEW.h - 10 };
+  // 可以放標籤的範圍：避開頂列、段落導覽（桌機在右側一列；直式／窄螢幕在頂列下方一排）與畫面邊緣
+  const rail = $('#dots').getBoundingClientRect(), railShown = rail.width > 0 && rail.height > 0;
+  const railOnTop = railShown && SHEET_MQ.matches;
+  VIEW.safe = {
+    x0: 10,
+    y0: railOnTop ? rail.bottom + 2 : $('.topbar').offsetHeight - 6,
+    x1: railShown && !railOnTop ? rail.left - 8 : VIEW.w - 10,
+    y1: VIEW.h - 10,
+  };
   // 不能壓到的區塊：左上角標題、資訊卡
   // （標題、文案各算各的：文案比較短時，它右邊的空位可以拿來放標籤）
   document.documentElement.style.setProperty('--cap-bottom', `${Math.round($('#caption').getBoundingClientRect().bottom)}px`);   // 給 CSS 用：展開的底部卡片不要蓋到文案
@@ -5894,15 +6218,34 @@ function openCompany(id) {
   flashPanel();
 }
 
-/* ---- 右側段落導覽 ---- */
+/* ---- 段落導覽（桌機在右側一列；直式／窄螢幕在頂列下方一排膠囊）----
+   每一格顯示的名稱：段落自己寫的 nav → 這一段的公司（好幾家用「、」連起來）→ 段落標題 */
+function navLabel(s) {
+  if (s.nav) return String(s.nav);
+  const names = sectionCompanies(s).map((x) => x.c.name);
+  return names.length ? names.join('、') : s.title;
+}
 function buildDots() {
-  $('#dots').innerHTML = SECTIONS.map((s, i) => `<button type="button" data-goto="${i}" aria-label="第 ${i + 1} 段：${esc(s.title)}"><span><b>${pad2(i + 1)}</b>${esc(s.title)}</span></button>`).join('');
+  $('#dots').innerHTML = SECTIONS.map((s, i) => {
+    const label = navLabel(s);
+    const full = label === s.title ? s.title : `${label}（${s.title}）`;      // 例如「山太士（運算托盤）」
+    const co = sectionCompanies(s).length ? ' class="is-co"' : '';
+    return `<button type="button"${co} data-goto="${i}" aria-label="第 ${i + 1} 段：${esc(full)}" title="${esc(full)}"><span class="dots__name">${esc(label)}</span><b aria-hidden="true">${pad2(i + 1)}</b></button>`;
+  }).join('');
 }
 function updateDots(i) {
-  document.querySelectorAll('#dots button').forEach((b, k) => {
+  const nav = $('#dots');
+  [...nav.children].forEach((b, k) => {
     b.classList.toggle('is-active', k === i);
     if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
+  // 導覽放不下全部的段落時（膠囊排、或段落很多的右側列），把目前這一格捲到中間（只捲導覽本身，不動整頁）
+  const b = nav.children[i];
+  if (!b) return;
+  const how = REDUCED || updateDots.first !== false ? 'auto' : 'smooth';
+  updateDots.first = false;
+  if (nav.scrollWidth > nav.clientWidth + 1) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: how });
+  else if (nav.scrollHeight > nav.clientHeight + 1) nav.scrollTo({ top: b.offsetTop - (nav.clientHeight - b.offsetHeight) / 2, behavior: how });
 }
 
 /* ---- 產業週報（頂列按鈕 → 側抽屜；最後一段的研究索引也會列出最新三期）---- */
@@ -6052,7 +6395,7 @@ function bindUI() {
   $('#panel').addEventListener('scroll', syncPanelClip, { passive: true });
   new ResizeObserver(syncPanelClip).observe($('#panel'));     // 卡片高度改變（視窗大小、抽屜展開、字體載入）時重新判斷
   // 版面在「側邊卡片／底部抽屜」之間切換（旋轉、縮放視窗）時，抽屜回到該版面的預設狀態
-  const resetSheet = () => { sheetOpen = TABLET_MQ.matches; syncSheet(); if (state.active >= 0) buildMarks(state.active); };
+  const resetSheet = () => { sheetOpen = TABLET_MQ.matches; syncSheet(); if (state.active >= 0) { buildMarks(state.active); updateDots(state.active); } };
   SHEET_MQ.addEventListener('change', resetSheet);
   TABLET_MQ.addEventListener('change', resetSheet);
   const watcher = new ResizeObserver(relayout);
@@ -6153,7 +6496,10 @@ function updateMaterials(p, dt) {
     const k = r.dimmable ? dim : r.heroGroup ? dim * (1 - smooth(clamp(r.heroGroup.position.z / 0.5))) : 0;
     r.m.color.copy(r.color).multiplyScalar(1 - 0.78 * k);
     r.m.envMapIntensity = r.env * (1 - 0.85 * k);
-    if (r.m.emissive) r.m.emissiveIntensity = (r.ei + (r.comp ? glow[r.comp] : 0)) * (1 - 0.85 * k);
+    if (!r.m.emissive) continue;
+    let ei = r.ei + (r.comp ? glow[r.comp] : 0);
+    if (r.fx) ei = ei * (r.fx.mul ? FX[r.fx.mul] : 1) + (r.fx.add ? FX[r.fx.add] : 0);      // 個別零件的額外效果（光引擎耦合段落：主角光引擎發亮、光纖裡的光）
+    r.m.emissiveIntensity = ei * (1 - 0.85 * k);
   }
 }
 
@@ -6169,7 +6515,7 @@ let lastFrameAt = performance.now();
 function lidOpenFor(sectionIndex) {
   const stage = SECTION_STAGE[sectionIndex];
   if (stage === 'compute' || stage === 'memory') return 1 - R.heroCompute.lidMat.opacity;
-  if (stage === 'cpo') return 1 - R.heroSwitch.lidMat.opacity;
+  if (stage === 'cpo' || stage === 'oe') return 1 - R.heroSwitch.lidMat.opacity;
   return 1;
 }
 
@@ -6292,7 +6638,7 @@ function drawFrame(now) {
   R.heroSwitch.lid.visible = R.heroSwitch.lidMat.opacity > 0.01;
   R.door.visible = R.doorMats[0].opacity > 0.01;
   rackGroup.position.z = -0.5 * FX.back;
-  floatGroup.position.y = RACK.floatY + (REDUCED ? 0 : Math.sin(state.time * 0.8) * 0.012);
+  floatGroup.position.y = RACK.floatY + (REDUCED ? 0 : Math.sin(state.time * 0.8) * 0.012 * camSway);     // 機櫃微微漂浮（鏡頭貼近時幅度變小，見 cameraAt）
   for (const t of flowTextures) {
     if (t.userData.dir === 'u') t.offset.x -= dt * 0.35; else t.offset.y -= dt * 0.35;
   }
@@ -6359,7 +6705,7 @@ function validateConfig() {
 
   for (const name of CONFIG_HOLES) say(`${name} 清單裡多了一個逗號（連打了兩個「,」），已自動略過，建議把多的那個刪掉。`);
 
-  // 內建的六個階段
+  // 內建的七個階段（見 STAGES）
   for (const stage of STAGES) if (!STAGE_RUN[stage]) say(`找不到內建段落 '${stage}'：拆解動畫需要它，請不要刪除或改名。`);
   const order = STAGES.map((stage) => STAGE_RUN[stage]?.first).filter((v) => v != null);
   if (order.some((v, i) => i > 0 && v < order[i - 1])) say(`內建段落的順序被改動了，正確順序是 ${STAGES.join(' → ')}。`);
@@ -6375,6 +6721,7 @@ function validateConfig() {
     if (run && (i < run.first || i > run.last)) say(`${name}用到的零件屬於 '${stage}' 階段，請把它搬到段落「${SECTIONS[run.first].title}」旁邊，3D 才會拆到那個零件。`);
     for (const f of s.focus) if (!sectors.includes(f)) say(`${name}的 focus '${f}' 不是有效的零件代號，可用的有：${quoted(sectors)}。`);
     for (const id of s.companies) if (!COMPANIES[id]) say(`${name}的 companies 裡有 '${id}'，但 COMPANIES 裡沒有這家公司。`);
+    if (s.companies.length > 1) say(`${name}放了 ${s.companies.length} 家公司：建議一段一家（各開一段、排在一起），往下捲時公司才會一家一家出現，右側導覽也才會一格一個公司名稱（見 README）。`);
     for (const c of s.callouts) if (hasAnchors && !PART[c.part]) say(`${name}的標籤「${c.text}」指向不存在的位置 '${c.part}'（可用的位置見 README）。`);
     for (const key of ['camera', 'cameraPortrait']) if (s[key] && !isCamera(s[key])) say(`${name}的 ${key} 寫得不完整：要有 pos 和 target，各是三個數字。`);
   });

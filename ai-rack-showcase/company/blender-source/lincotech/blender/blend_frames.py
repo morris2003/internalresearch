@@ -1,59 +1,33 @@
-"""Cross-dissolve the push-in and pull-back frames of the CORONA sequence.
+"""2D cross-dissolve of two straight-alpha RGBA PNGs (mixed in premultiplied alpha).
 
-    python blend_frames.py <far dir> <near dir> <out dir> [--prefix corona_]
+render_seq.py calls blend() for every frame inside scene.DISSOLVES. Standalone use, to
+re-blend side renders kept with --keep-sides:
 
-<far dir> holds the frames rendered with --island far (whole machine), <near dir> those
-rendered with --island near (package alone). For every frame inside scene.FADE_IN and
-scene.FADE_OUT the two are mixed in premultiplied alpha by scene.machine_fade(f) and the
-result is written to <out dir> (straight alpha, like render_seq.py's output).
+    python blend_frames.py <a.png> <b.png> <weight of b> <out.png> [weight of a]
 """
-import argparse
-import os
+import sys
 
 import numpy as np
 from PIL import Image
 
-# same numbers as scene.FADE_IN / FADE_OUT (kept here so this script needs no Blender)
-FADE_IN, FADE_OUT = (45, 53), (76, 84)
-
-
-def smootherstep(t):
-    t = max(0.0, min(1.0, t))
-    return t * t * t * (t * (t * 6 - 15) + 10)
-
-
-def machine_fade(f):
-    ramp = lambda a, b: smootherstep((f - a) / (b - a))
-    return 1.0 - ramp(*FADE_IN) + ramp(*FADE_OUT)
-
 
 def load(path):
     a = np.asarray(Image.open(path).convert('RGBA'), dtype=np.float64) / 255.0
-    a[..., :3] *= a[..., 3:4]            # premultiply
+    a[..., :3] *= a[..., 3:4]
     return a
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('far')
-    ap.add_argument('near')
-    ap.add_argument('out')
-    ap.add_argument('--prefix', default='corona_')
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    frames = list(range(FADE_IN[0], FADE_IN[1] + 1)) + list(range(FADE_OUT[0], FADE_OUT[1] + 1))
-    for f in frames:
-        name = '%s%04d.png' % (a.prefix, f)
-        w = machine_fade(f)
-        far, near = load(os.path.join(a.far, name)), load(os.path.join(a.near, name))
-        mix = far * w + near * (1.0 - w)
-        alpha = mix[..., 3:4]
-        rgb = np.where(alpha > 1e-6, mix[..., :3] / np.maximum(alpha, 1e-6), 0.0)
-        out = np.concatenate([rgb, alpha], axis=-1)
-        Image.fromarray(np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8), 'RGBA').save(
-            os.path.join(a.out, name), compress_level=6)
-        print('%s  machine %.2f' % (name, w))
+def blend(path_a, path_b, w, out, wa=None):
+    """out = a * wa + b * w (premultiplied); wa defaults to 1 - w (cross-dissolve)."""
+    A, B = load(path_a), load(path_b)
+    wa = 1.0 - w if wa is None else wa
+    mix = A * wa + B * w
+    alpha = mix[..., 3:4]
+    rgb = np.where(alpha > 1e-6, mix[..., :3] / np.maximum(alpha, 1e-6), 0.0)
+    res = np.concatenate([rgb, alpha], axis=-1)
+    Image.fromarray(np.clip(np.round(res * 255.0), 0, 255).astype(np.uint8), 'RGBA').save(out, compress_level=6)
 
 
 if __name__ == '__main__':
-    main()
+    a, b, w, o = sys.argv[1:5]
+    blend(a, b, float(w), o, float(sys.argv[5]) if len(sys.argv) > 5 else None)

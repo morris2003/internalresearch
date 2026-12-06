@@ -1,0 +1,3 @@
+# 匯出器留下的檢查紀錄與 Python 快取，不用提交
+rt_export.log
+__pycache__/

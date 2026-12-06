@@ -1,10 +1,13 @@
-"""Render a frame range of the Qflow scroll sequence to transparent PNGs.
+"""Render frames of the blender3 process sequence to transparent PNGs.
 
-    python render_seq.py --frames 0-87 --res 1600x1200 --samples 32 --out /path/frames
-    python render_seq.py --frames 0,16,38 --res 800x600 --samples 16 --out /path/test
-    python render_seq.py --frames 40-59 --out /path/frames --skip-existing   # resume a range
+    python render_seq.py --frames 0-179 --res 1200x900 --samples 32 --out /path/frames --skip-existing
+    python render_seq.py --frames 40,52,140 --res 600x450 --samples 16 --out /path/test
 
-Frames are written as qflow_####.png (RGBA, straight alpha, sRGB/AgX).
+Writes <out>/mbf_####.png (RGBA 8-bit, straight alpha, AgX). Cross-dissolve frames (two shots
+overlap in scene.TIMELINE) are handled here: both shots are rendered to <out>/.parts/ and blended
+in premultiplied alpha with the weight from scene.plan(f); the parts are deleted afterwards
+(--keep-parts keeps them). Each frame is posed from its frame number only, so any subset of
+frames can be rendered in any order, in parallel processes, and resumed with --skip-existing.
 """
 import argparse
 import os
@@ -15,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
-import scene as qscene  # noqa: E402
+import scene as Q  # noqa: E402
 
 
 def parse_frames(spec):
@@ -33,19 +36,9 @@ def parse_frames(spec):
 
 
 def clean_frame(path):
-    """Remove denoiser specks from the transparent background of a finished RGBA frame.
-
-    OpenImageDenoise leaves a few stray, faint, pure-black pixels on the empty floor of the
-    shadow catcher (alpha 1-3) and occasionally a semi-opaque one in an image corner. They
-    would show as dirt over the light page background. A black pixel is cleared when it is
-    very faint (alpha <= 3) or isolated (at most 4 non-transparent pixels in its 9x9 window).
-    Real shadows and object edges are dense and are left untouched.
-    """
-    try:
-        import numpy as np
-        from PIL import Image
-    except ImportError:
-        return
+    """Clear denoiser specks (faint, isolated near-black pixels) from the transparent background."""
+    import numpy as np
+    from PIL import Image
     im = Image.open(path)
     if im.mode != 'RGBA':
         return
@@ -66,52 +59,90 @@ def clean_frame(path):
         Image.fromarray(a, 'RGBA').save(path)
 
 
+def blend(parts, out):
+    """Premultiplied-alpha weighted sum of RGBA PNGs [(path, weight)] -> out (straight alpha)."""
+    import numpy as np
+    from PIL import Image
+    acc = None
+    for path, w in parts:
+        a = np.asarray(Image.open(path).convert('RGBA')).astype(np.float64) / 255.0
+        pm = np.concatenate([a[..., :3] * a[..., 3:4], a[..., 3:4]], axis=2) * w
+        acc = pm if acc is None else acc + pm
+    al = acc[..., 3:4]
+    rgb = np.where(al > 1e-6, acc[..., :3] / np.maximum(al, 1e-6), 0.0)
+    res = np.concatenate([rgb, al], axis=2)
+    Image.fromarray(np.clip(res * 255.0 + 0.5, 0, 255).astype(np.uint8), 'RGBA').save(out)
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--frames', default='%d-%d' % (qscene.FRAME_START, qscene.FRAME_END))
-    ap.add_argument('--res', default='1600x1200')
+    ap.add_argument('--frames', default='%d-%d' % (Q.FRAME_START, Q.FRAME_END))
+    ap.add_argument('--res', default='1200x900')
     ap.add_argument('--samples', type=int, default=32)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--glb', default=qscene.DEFAULT_GLB)
+    ap.add_argument('--glb', default=Q.DEFAULT_GLB)
     ap.add_argument('--threads', type=int, default=0, help='0 = all cores')
-    ap.add_argument('--prefix', default='qflow_')
+    ap.add_argument('--prefix', default='mbf_')
     ap.add_argument('--skip-existing', action='store_true')
-    ap.add_argument('--fibre-subdiv', type=int, default=1)
-    ap.add_argument('--border', default='', help='test crops only: xmin,xmax,ymin,ymax in 0..1')
+    ap.add_argument('--keep-parts', action='store_true')
+    ap.add_argument('--only-shot', default='', help='debug: render only this shot of a dissolve frame')
     a = ap.parse_args(argv)
 
     w, h = (int(x) for x in a.res.lower().split('x'))
     os.makedirs(a.out, exist_ok=True)
-    scene = qscene.build('dark', a.glb, fibre_subdiv=a.fibre_subdiv)
-    qscene.setup_render(scene, 'dark', samples=a.samples, res=(w, h))
-    if a.border:
-        x0, x1, y0, y1 = (float(v) for v in a.border.split(','))
-        r = scene.render
-        r.use_border, r.use_crop_to_border = True, True
-        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1
-    if a.threads:
-        scene.render.threads_mode = 'FIXED'
-        scene.render.threads = a.threads
-
+    parts_dir = os.path.join(a.out, '.parts')
     frames = parse_frames(a.frames)
+    todo = [f for f in frames if not (a.skip_existing and os.path.exists(os.path.join(a.out, '%s%04d.png' % (a.prefix, f))))]
+    if not todo:
+        print('[render_seq] nothing to do', flush=True)
+        return
+    t_build = time.time()
+    S = Q.Scene(Q.shots_for_frames(todo), a.glb)
+    Q.setup_render(S.scene, samples=a.samples, res=(w, h))
+    if a.threads:
+        S.scene.render.threads_mode = 'FIXED'
+        S.scene.render.threads = a.threads
+    print('[render_seq] built %s in %.1fs' % (', '.join(S.shots), time.time() - t_build), flush=True)
     times = []
-    for f in frames:
+    for f in todo:
         path = os.path.join(a.out, '%s%04d.png' % (a.prefix, f))
-        if a.skip_existing and os.path.exists(path):
-            continue
-        scene.frame_set(f)
-        tmp = path[:-4] + '.part.png'      # renamed when complete, so --skip-existing is safe
-        scene.render.filepath = tmp
+        p = Q.plan(f)
+        if a.only_shot:
+            p = [(s, 1.0) for s, _ in p if s == a.only_shot]
         t0 = time.time()
-        bpy.ops.render.render(write_still=True)
-        clean_frame(tmp)
-        os.replace(tmp, path)
+        rendered = []
+        for shot, wgt in p:
+            if len(p) == 1:
+                tmp = path[:-4] + '.part.png'
+            else:
+                os.makedirs(parts_dir, exist_ok=True)
+                tmp = os.path.join(parts_dir, '%s%04d_%s.png' % (a.prefix, f, shot))
+                if os.path.exists(tmp):
+                    rendered.append((tmp, wgt))
+                    continue
+            S.activate(shot, f)
+            S.scene.render.filepath = tmp + '.tmp.png' if len(p) > 1 else tmp
+            bpy.ops.render.render(write_still=True)
+            if len(p) > 1:
+                os.replace(tmp + '.tmp.png', tmp)
+            clean_frame(tmp)
+            rendered.append((tmp, wgt))
+        if len(rendered) == 1:
+            os.replace(rendered[0][0], path)
+        else:
+            blend(rendered, path + '.part.png')
+            os.replace(path + '.part.png', path)
+            if not a.keep_parts:
+                for r, _ in rendered:
+                    os.remove(r)
         dt = time.time() - t0
-        times.append(dt)
-        print('[render_seq] frame %d -> %s  %.1fs' % (f, path, dt), flush=True)
-    if times:
-        print('[render_seq] %d frames, mean %.1fs/frame, max %.1fs' % (len(times), sum(times) / len(times), max(times)), flush=True)
+        times.append((dt, len(rendered)))
+        print('[render_seq] frame %d (%s) -> %s  %.1fs' % (f, ' + '.join('%s %.2f' % x for x in p), path, dt), flush=True)
+    n_r = sum(k for _, k in times)
+    tot = sum(t for t, _ in times)
+    print('[render_seq] %d frames, %d renders, mean %.1fs/render, %.1fs/frame, max %.1fs' %
+          (len(times), n_r, tot / max(1, n_r), tot / len(times), max(t for t, _ in times)), flush=True)
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    main(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
