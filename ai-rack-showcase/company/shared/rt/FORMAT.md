@@ -33,27 +33,36 @@ per-particle streak parameters, via filler / plasma constants; written by its ex
 `<page>/rt/file-bundle.js` and `company/shared/rt/file-bundle.js` (written by `blender-source/tools/make_file_bundle.py`;
 read only by the page patch, only when the page is opened from disk, see "file:// bundles" below).
 
-## file:// bundles (`make_file_bundle.py`, page patch v5 / v6)
+## file:// bundles (`make_file_bundle.py`, page patch v5 – v7)
 Opened from disk (`location.protocol === 'file:'`), browsers block `fetch()` and module imports of local files (Chrome:
 origin 'null', CORS), but still run classic `<script src>`. A bundle is a classic script holding every file of one
-`rt/` folder (sub-folders included; not documentation `*.md` / `*.txt` / README / LICENSE, not hidden files, not
-itself), format `rt-file-bundle/1`:
+`rt/` folder (sub-folders included, i.e. the baked images `lm/*.webp`; not documentation `*.md` / `*.txt` / README /
+LICENSE, not hidden files or folders, not `Thumbs.db` / `desktop.ini`, not itself), format `rt-file-bundle/1`:
 ```
-/* ... rt-file-bundle/1 {"<path>":{"sha256":"…","size":N},…} */          <- manifest, one line, sorted keys
+/* file:// bundle of <page>/rt (...) rt-file-bundle/1 {"<path>":{"sha256":"…","size":N},…} */   <- manifest, one line, sorted keys
 (function (s, files) { (window.RT_FILE_BUNDLES = window.RT_FILE_BUNDLES || []).push({ base: s ? s.src : "", files }); })
-(document.currentScript, { "<path>": {"data":"<base64 of gzip>","sha256":"<hex>","size":N,"type":"<MIME>"}, … });
+(document.currentScript, {
+"<path>": {"data":"<base64 of gzip>","sha256":"<hex>","size":N,"type":"<MIME>"},       <- one line per file, sorted
+…
+});
 ```
 `<path>` is relative to the bundle (POSIX), resolved against `base` (= `document.currentScript.src`). Output is
-deterministic (gzip level 9, mtime 0, no name; sorted keys; no timestamps). `make_file_bundle.py <dir> --check` (and
-`apply_rt.py <page> --check`) compares the manifest with the folder (any file added, removed or changed is named) and
-then the whole bundle with a fresh in-memory build, byte for byte, so a bundle cut short (an interrupted copy or
-unzip) or damaged is reported too; it exits 1 on any problem (`apply_rt.py --check` exits 1 when a bundle is not
-`fresh` or a check is `NO`). The tool writes a hidden temporary file (`.file-bundle.js.tmp`, never bundled) and
-renames it over the bundle, so an interrupted run leaves the old bundle. `rt_export.run()` rebuilds the bundle of its
+deterministic (raw deflate level 9 in a fixed gzip header: mtime 0, no name, XFL 2, OS 255; sorted keys; no
+timestamps or machine paths; MIME types from a fixed table), so Blender's Python and any other write the same bytes.
+`make_file_bundle.py <dir> --check` (and `apply_rt.py <page> --check`) compares the manifest with the folder (any file
+added, removed or changed is named) and then the whole bundle with a fresh in-memory build, byte for byte, so a bundle
+cut short (an interrupted copy or unzip) or damaged is reported too (a bundle that differs only because another
+Python's zlib deflates differently passes: every copy is then decoded and compared with its file); it prints
+`up to date` or the problems and exits 1 on any problem (`apply_rt.py --check` exits 1 when a bundle is not `fresh`
+or a check is `NO`). `<dir>` is a page folder, `shared` or an `rt/` folder (a bare name is also looked up in
+`company/`); several may be given, `--all` = every folder of `company/` with an `rt/` folder. The tool writes a
+hidden temporary file (`.file-bundle.js.tmp`, never bundled) and renames it over the bundle (an identical bundle is not
+rewritten), so an interrupted run leaves the old bundle. `rt_export.run()` rebuilds the bundle of its
 `--out` folder at the end of every export (`refresh_file_bundle`); after editing scene.js or the shared player by
 hand, run the tool yourself.
-Sizes (base64): membrane 8.4 MB (scene.glb 12.9 MB -> 6.2 MB gzip), gmt 1.0, amc 0.8, lincotech 0.8, shared 0.16;
-11.1 MB in all.
+Sizes (base64, 2026-12-10 bakes): membrane 13.2 MB (scene.glb 11.8 MB -> 6.7 MB gzip), lincotech 8.4, amc 6.6,
+gmt 4.7, shared 0.19; 33.1 MB in all, of which 15.3 MB are the baked images (`lm/*.webp`: WebP does not compress
+further, base64 adds a third). Read only from disk; never downloaded over http(s).
 The page (file mode only) loads `../shared/rt/file-bundle.js` and `rt/file-bundle.js`, then installs a `fetch` shim
 that answers only the absolute `file:` URLs the bundles hold (normalised: no query / hash, the path percent-decoded,
 so spaces and CJK characters match however they are spelt) with `new Response(blob, {status: 200, content-type,
@@ -66,8 +75,12 @@ or has the wrong size gives page code `file-damaged` (rtInfo stage `file-damaged
 files); a missing bundle script is `file-blocked`. Every other URL (the CDN, `blob:`) goes to the real fetch. rt-graph.js, rt-player.js (its `./rt-graph.js` import
 rewritten to that blob: URL) and scene.js are imported from blob: URLs, with `import.meta.url` replaced by each
 file's own `file:` URL (so `HERE`, the LUT URLs and scene.js's `scene-data.json` / PNG URLs resolve to bundled files);
-bare `three` imports resolve through the page's importmap. After `createPlayer` resolves the shim is removed, the
-blob: URLs revoked and the decoded files released; after a failure a closed shim stays (`file:` URLs reject quietly
+bare `three` imports resolve through the page's importmap. After `createPlayer` resolves the blob: URLs are revoked
+and the files already read that are not images (scene.glb, bake.*, the LUT, the modules) released, but the shim stays
+(v7; v5 / v6 removed it, so the next shot's `lm/` images failed with `download`): the player fetches a shot's baked
+images when it compiles the shot in the background and again whenever it reloads them after `_unloadBaked`, so
+images keep their decoded Blob and files not read yet keep their base64. A retry (「再試即時 3D」) puts the fetch it
+replaced back before loading the bundles again. After a failure a closed shim stays (`file:` URLs reject quietly
 with stage `file-damaged`, which the page ignores: it has given its reason; the browser's own fetch would print an
 error about a file that is fine), every other URL goes to the real fetch. The player itself does not know about
 file mode.

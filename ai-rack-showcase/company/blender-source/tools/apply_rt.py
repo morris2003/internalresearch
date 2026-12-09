@@ -32,8 +32,9 @@ What the patch adds (every piece is marked "rt-hero"):
     canvas has faded in). A scene file that stops sending data for 20 s, or a module with no answer in 30 s, ends the
     start with a reason (the downloads are stopped). Opened from disk
     (location.protocol 'file:', and only then) it loads ../shared/rt/file-bundle.js and rt/file-bundle.js with classic
-    <script> tags, answers the player's fetch() of the bundled files from them (DecompressionStream) and imports
-    rt-graph.js, rt-player.js and scene.js from blob: URLs (import.meta.url replaced by each file's own file:// URL).
+    <script> tags, answers the player's fetch() of the bundled files from them (DecompressionStream; for as long as the
+    player runs, which fetches the shots' baked images rt/lm/ whenever it loads them) and imports rt-graph.js,
+    rt-player.js and scene.js from blob: URLs (import.meta.url replaced by each file's own file:// URL).
   - A notice by the hero's .stage-note caption (role="status"), always one line: "即時 3D" while the player draws, or
     "主視覺未使用即時 3D：<reason>" when the image sequence draws (shortened to fit, never wrapped), with a "詳細"
     panel (status, reason, detail, what to do, code, protocol, browser, GPU, WebGL2, limits; it opens on the side
@@ -58,7 +59,7 @@ IMPORTMAP = ('<script type="importmap" data-rt-hero>{"imports":{"three":"https:/
 
 MODULE = r'''<!-- rt-hero:start -->
 <script type="module">
-/* rt-hero patch v6 */
+/* rt-hero patch v7 */
 /* 主視覺即時運算（rt-hero）：Three.js 依捲動位置即時畫出製程動畫（任何小數張數都連續），共用程式在 ../shared/rt/，
    本頁的場景（幾何、逐張烘焙的動作與材質數值）在 rt/。讀者捲到主視覺附近才開始下載與編譯；各段場景編譯好之前由原本的
    連續圖（canvas 2D）畫。用不了即時 3D 時（減少動態效果、省流量、瀏覽器太舊、沒有 WebGL2、顯示卡規格、three.js 或場景檔
@@ -437,7 +438,9 @@ const imp = async (spec, name, cdn) => { const o = track(name, 'import', cdn); t
 // an import that failed because the browser cannot resolve the bare 'three' (no import maps)
 const noMap = (e) => /resolve module specifier|bare specifier|Relative references must start|does not start with|does not resolve to a valid URL/i.test(String((e && e.message) || e));
 
-// ---- opened from disk: the bundled files through a fetch() that answers only their URLs, the modules from blob: URLs
+// ---- opened from disk: the bundled files through a fetch() that answers only their URLs, the modules from blob: URLs;
+// the shim stays while the player runs (it fetches the shots' baked images, rt/lm/, whenever it loads or reloads them)
+let fileReal = null;        // the fetch the shim replaced (a retry puts it back before loading the bundles again)
 async function fileMode() {
   if (typeof DecompressionStream !== 'function') { giveUp('no-decompress', 'DecompressionStream missing', { zh: '瀏覽器沒有 DecompressionStream' }); return null; }
   const miss = [], got = [];
@@ -478,7 +481,8 @@ async function fileMode() {
     if (out.size !== ent.size) throw fileErr('file-damaged', `${name}: ${out.size} bytes in the bundle, ${ent.size} expected`, name);
     return out;
   })());
-  const real = window.fetch;
+  if (fileReal) window.fetch = fileReal;
+  const real = fileReal = window.fetch;
   const shim = function (input, init) {
     let u = null;
     try { u = new URL(typeof input === 'string' ? input : (input && input.url) || String(input), document.baseURI); } catch (e) { u = null; }
@@ -525,8 +529,11 @@ async function fileMode() {
     return mods.get(url);
   };
   const done = (ok) => {
-    if (window.fetch === shim) window.fetch = ok ? real : closed;
-    files.clear(); mods.clear(); for (const b of made) URL.revokeObjectURL(b); made.length = 0;
+    mods.clear(); for (const b of made) URL.revokeObjectURL(b); made.length = 0;
+    if (!ok) { if (window.fetch === shim) window.fetch = closed; files.clear(); return; }
+    // the player runs: the shim keeps answering the baked images (fetched again when a shot reloads them) and the files
+    // not read yet; the files read once at start (scene, bake, LUT, modules: the large ones) are released
+    for (const [k, e] of files) if (e.blob && !/^image\//.test(e.type || '')) files.delete(k);
   };
   try {
     const player = await blobModule(new URL('../shared/rt/rt-player.js', document.baseURI).href);
@@ -687,7 +694,8 @@ def check(html):
     for name, rx, _ in LINE_PATCHES:
         out[name + ' (anchor)'] = len(rx.findall(base)) == 1
     out['tick (patched)'] = 'window.rtHero.draw(' in html
-    out['patch version'] = ('v6' if 'rt-hero patch v6' in html else
+    out['patch version'] = ('v7' if 'rt-hero patch v7' in html else
+                            'v6' if 'rt-hero patch v6' in html else
                             'v5' if 'rt-hero patch v5' in html else
                             'v4' if 'rt-hero patch v4' in html else
                             'v3' if 'rt-hero patch v3' in html else
