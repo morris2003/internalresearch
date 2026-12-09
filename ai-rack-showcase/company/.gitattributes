@@ -1,0 +1,3 @@
+# rt/ folders: served and packed into file-bundle.js byte for byte (make_file_bundle.py --check compares SHA-256), so
+# git must not convert line endings there (core.autocrlf would give a Windows checkout CRLF copies the bundles lack)
+*/rt/** -text

@@ -248,7 +248,7 @@ python3 -I blender-source/tools/make_file_bundle.py <公司> --check  # 檢查�
 python3 -I blender-source/tools/make_file_bundle.py --all            # 四頁與共用的一次全部（加 --check 就是全部檢查）
 ```
 
-同樣的檔案一定產生一模一樣的場景包（沒有時間戳記；Blender 內建的 Python 與系統的 Python 寫出的位元組也相同），內容沒變時不會重寫。`--check` 先比對清單，再在記憶體裡重新產生一次、和磁碟上的場景包逐位元組比對，所以被截斷（複製或解壓到一半）或損壞的場景包也會被抓出來；有任何問題時結束代碼是 1。寫入時先寫到隱藏的暫存檔再改名，中途中斷也不會留下半個場景包。`apply_rt.py <公司>/index.html --check` 也會列出兩個場景包是否還是最新（`bundle rt/`、`bundle ../shared/rt/` 是 `fresh`），有一項不是 `fresh` 或 `yes` 時結束代碼是 1，可以拿來擋住安裝或打包。重新匯出（`export_rt.py`）結束時會自動重新產生該頁的場景包；手動改了 `scene.js` 或共用的播放器時要自己執行。場景包過期時，從磁碟開啟的讀者看到的是舊版的場景（缺檔時看到 `file-damaged`），用網址開啟的讀者不受影響。
+同樣的檔案一定產生一模一樣的場景包（沒有時間戳記；Blender 內建的 Python 與系統的 Python 寫出的位元組也相同），內容沒變時不會重寫。場景包存的是磁碟上的原始位元組，所以 `company/.gitattributes` 讓 git 不轉換 `rt/` 裡檔案的換行（否則 Windows 上 `core.autocrlf` 會把 `scene.js` 等檔案取出成 CRLF，和場景包對不上）。`--check` 先比對清單，再在記憶體裡重新產生一次、和磁碟上的場景包逐位元組比對，所以被截斷（複製或解壓到一半）或損壞的場景包也會被抓出來；有任何問題時結束代碼是 1。寫入時先寫到隱藏的暫存檔再改名，中途中斷也不會留下半個場景包。`apply_rt.py <公司>/index.html --check` 也會列出兩個場景包是否還是最新（`bundle rt/`、`bundle ../shared/rt/` 是 `fresh`），有一項不是 `fresh` 或 `yes` 時結束代碼是 1，可以拿來擋住安裝或打包。重新匯出（`export_rt.py`）結束時會自動重新產生該頁的場景包；手動改了 `scene.js` 或共用的播放器時要自己執行。場景包過期時，從磁碟開啟的讀者看到的是舊版的場景（缺檔時看到 `file-damaged`），用網址開啟的讀者不受影響。
 
 ### 新增到一家新公司的研究頁
 

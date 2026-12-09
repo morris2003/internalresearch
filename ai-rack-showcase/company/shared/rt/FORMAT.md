@@ -49,6 +49,8 @@ LICENSE, not hidden files or folders, not `Thumbs.db` / `desktop.ini`, not itsel
 `<path>` is relative to the bundle (POSIX), resolved against `base` (= `document.currentScript.src`). Output is
 deterministic (raw deflate level 9 in a fixed gzip header: mtime 0, no name, XFL 2, OS 255; sorted keys; no
 timestamps or machine paths; MIME types from a fixed table), so Blender's Python and any other write the same bytes.
+The bundle holds the bytes on disk, so git must not convert line endings in `rt/` (`company/.gitattributes`:
+`*/rt/** -text`; with `core.autocrlf` a Windows checkout would otherwise get CRLF copies of scene.js / rt-player.js).
 `make_file_bundle.py <dir> --check` (and `apply_rt.py <page> --check`) compares the manifest with the folder (any file
 added, removed or changed is named) and then the whole bundle with a fresh in-memory build, byte for byte, so a bundle
 cut short (an interrupted copy or unzip) or damaged is reported too (a bundle that differs only because another
