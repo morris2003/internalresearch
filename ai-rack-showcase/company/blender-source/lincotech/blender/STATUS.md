@@ -24,15 +24,15 @@ page as its fallback (reduced motion, Save-Data, no WebGL2, CDN blocked, init er
   `via_cu_atoms` and the 20 via filler spheres (an EXACT boolean whose topology changes every sample);
   `share_meshes` (the 800-object line is in five shots); features `lightMask`; `dyn_tol` 0.0005 (0.5 mm); every
   shot uses the scene-level exposure -0.85.
-- `export_rt.py --line-shadow` bakes the line floor's shadow (LineFloor, a Cycles shadow catcher lit by the whole
+- No longer used by the page (the Cycles light bake, CONFIG 'light', now draws the floor shadow as a baked catcher;
+  scene.js does not read the PNGs): `export_rt.py --line-shadow` bakes the line floor's shadow (LineFloor, a Cycles shadow catcher lit by the whole
   rig) once per line view: one 320 x 240 / 96 spp Cycles render from an orthographic top camera with every other
   object hidden from camera rays (ext at f10, cut at f60), 3 x 3 box blur -> `rt/line-shadow-ext.png`,
   `rt/line-shadow-cut.png`.
-- Run in this folder (Python 3.13 with bpy 5.3, pillow, numpy, as for `render_seq.py`), both after any scene change
-  (the first does not touch the shadow PNGs):
+- Run in this folder with the Blender 5.3 app (the light bake needs Cycles on the GPU; the trailing `--` is required)
+  after any scene change:
 
-      python3 -W ignore export_rt.py                  # ~105 s on 2 cores
-      python3 -W ignore export_rt.py --line-shadow    # ~30 s
+      "<Blender>/blender.exe" -b --factory-startup --python export_rt.py --   # ~9 min with the light bake (RTX 5090)
 
   Options: `--out DIR`, `--only via,hero`, `--step N`, `--data-only` (only `scene-data.json`). `--only` writes a bake
   with only those shots and `--step` changes the sampling: use them with `--out` pointing to a scratch folder, or they

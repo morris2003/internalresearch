@@ -15,6 +15,14 @@
 //   lib.common.ribbon_bm, UV.x = arc length): 5.5 MB of baked samples before.
 // Look fixes: S1 tail layers drawn base -> adhesive -> liner (all three are transmissive: no depth write, so the
 // draw order decides which one is on top); per-material calibration (CAL / calibrate below); holdout fades.
+// Baked lighting (bake feature 'baked', export_rt.py CONFIG 'light'): Cycles has baked every shot's DIFFUSE light
+// (lightmaps, an irradiance volume for the movers and the procedural meshes here, light layers, catcher shadows);
+// the player keeps the shot's lights for the HIGHLIGHTS only (bakedSpec 'lights': their diffuse term is dropped, no
+// shadow maps) with light linking / ray visibility (feature lightMask). So the direct-light shares (M.rt.lightK) and
+// per-light gains (M.rt.lightGain) below now scale highlights only: the ones that stand in for Cycles' shadows on
+// highlights (probe card over the S3 wafer, unwind housing over the S2 PET roll, the RDL layers over each other) are
+// kept; the diffuse light needs no compensation except where the bake holds one state of a changing scene (the S7
+// mould under the RDL layers that appear at 149, the S9 tray's contact shadow fading in).
 
 const TAU = Math.PI * 2;
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
@@ -580,14 +588,17 @@ class Ribbon {
 }
 
 // ------------------------------------------------------------------------------------------- hooks
-// a procedural mesh for object objName with material matName (light-linked objects get their own material copy,
-// as the player's _linkVariants gives baked ones)
+// a procedural mesh for object objName with material matName (its diffuse light from the shot's baked irradiance
+// volume: the exporter classifies procedural objects as volume-lit; light-linked objects get their own material copy
+// for the highlights, as the player's _linkVariants gives exported ones)
+function linkedMat(player, sh, M, objName) {
+  const linked = sh.lights.some((L) => { const lk = L.obj.userData.rtLink; return lk && lk.recv.has(objName); });
+  return linked && M.rt.lmask ? player.materialVariant(sh, M, 'lm:' + objName, { lmObj: objName }) : M;
+}
 function procMesh(player, sh, THREE, objName, matName, geo) {
   const ob = sh.byName.get(objName);
   if (!ob) return null;
-  let M = player.material(sh, matName, geo);
-  const linked = sh.lights.some((L) => { const lk = L.obj.userData.rtLink; return lk && lk.recv.has(objName); });
-  if (linked && M.rt.lmask) M = player.materialVariant(sh, M, 'lm:' + objName, { lmObj: objName });
+  const M = linkedMat(player, sh, player.material(sh, matName, geo), objName);
   const mesh = new THREE.Mesh(geo, M);
   mesh.frustumCulled = false; mesh.visible = false;
   ob.node.add(mesh); ob.meshes = [mesh]; ob.noMerge = true;
@@ -595,13 +606,13 @@ function procMesh(player, sh, THREE, objName, matName, geo) {
 }
 
 // S7 rdl: in Cycles the three stacked RDL layers shadow each other and the mould below them, and the copper lines
-// inter-reflect (copper on copper), so the flat left panel reads saturated copper with dark gaps; WebGL has neither
-// shadows nor inter-reflection (each layer alone matches Cycles, checked side by side at key 160). Per layer, bottom
-// to top: direct-light share, a deeper copper (about one extra copper bounce), a little less metallic (less white
-// grazing Fresnel) and less of the cool rim lights. Pass 2 (review 2 (c), WebGL vs Cycles at key 160): lighter
-// and more saturated (copper pixels of key 160, left / right panel: 212,196,189 / 190,162,149 vs Cycles 218,196,187 /
-// 193,164,153; pass 1 was 191,169,161 / 157,124,111). The mould's direct-light share applies to its top only (its side
-// faces keep the lavender rim they have in Cycles).
+// inter-reflect (copper on copper), so the flat left panel reads saturated copper with dark gaps. The copper is metal:
+// its look is the lights' highlights (and the reflections), which nothing here shadows. Per layer, bottom to top:
+// highlight share, a deeper copper (about one extra copper bounce), a little less metallic (less white grazing
+// Fresnel) and less of the cool rim lights. Pass 2 (review 2 (c), key 160), kept with baked lighting. The mould's
+// top under them: its highlights and its baked diffuse light (the layers are volume-lit movers in the bake, export_rt
+// 'mover', so they cast nothing on it there: the mould is lit as before 149, when they do not exist yet) take the
+// share RDL_MOULD_K as the layers appear (poseShot); its side faces keep their light.
 const RDL_K = [0.7, 0.85, 1.0], RDL_MOULD_K = 0.2, RDL_COPPER = [0.7, 0.27, 0.12], RDL_METAL = 0.85;
 const RDL_GAIN = [['S7_RimCyan', [0.1, 0.1]], ['S7_RimViolet', [0.3, 0.3]], ['S7_Back', [0.5, 0.5]]];
 function setSlot(M, key, v) {
@@ -629,6 +640,7 @@ function patchMat(M, tag, fn) {
   M.customProgramCacheKey = () => 'amc-' + tag + '|' + key0.call(M);
 }
 const FRAG_OUT = 'gl_FragColor = vec4(outgoingLight, rtA);';
+// the player's highlight share (after its baked diffuse light, bkFragMain; directDiffuse is 0 for baked materials)
 const DIRECT_K = 'reflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;';
 
 // S1 tail layers (key 9): in Cycles the splayed end's lower layers lie in the shadow of the layer above, so the three
@@ -646,11 +658,13 @@ function tailGap(M, a, b, k) {
   });
 }
 
-// Look calibration (pass 2, review 2): material values / direct-light shares that make WebGL read as the live frames
-// where Cycles' shadows and inter-reflections change the reading. Applied once per shot (first pose, before the
-// compile), to every material copy of the named Blender material (light-link and merge copies included).
-// name -> { k: direct-light share, slots: {node|socket: value}, gain: [[light, [diffuse, specular]]], fn(M) }
+// Look calibration (pass 2, review 2; kept with baked lighting): material values / highlight shares that make WebGL
+// read as the live frames where Cycles' shadows and inter-reflections change the reading. Applied once per shot
+// (first pose, before the compile), to every material copy of the named Blender material (lightmap, light-link and
+// merge copies included). The diffuse light is Cycles' own (baked), so k / gain act on the lights' highlights only.
+// name -> { k: highlight share, slots: {node|socket: value}, gain: [[light, [diffuse, specular]]], fn(M) }
 const CAL = {
+  // S1 tail layers (key 9): glossy coats; in Cycles the splayed layers shadow each other's highlights
   'P base': { k: 0.7, fn: (M) => tailGap(M, 0.34, 0.08, 0.15) },
   'P adhesive': { k: 0.8, slots: { 'Principled BSDF|Base Color': hexlin('#c07a2e') }, fn: (M) => tailGap(M, 0.26, 0.08, 0.3) },
   // S8 release (key 173): the scanned haze is Noise Texture scale 260 (far finer than a pixel): Cycles averages it to
@@ -660,11 +674,11 @@ const CAL = {
   'S3s needle': { k: 0.35 },
   'S3 needle': { k: 0.35 },
   // prober wafer (step 03, f42-55): in Cycles the probe card and its PCB shadow the wafer from S3_Key / S3_Top, so it
-  // reads dark teal with grey pads; unshadowed it was a near-white disc. A tenth of the direct light (environment
-  // reflection unchanged): f48 mean difference to the frame 16.6 -> 5.5 (desk, both themes)
+  // reads dark teal with grey pads (the bake holds that for its diffuse light: export_rt 'static'); its highlights
+  // from those lights are shadowed too: a tenth of them
   'S3 wafer': { k: 0.1 },
   // S2 unwind PET roll (keys 18-33): dark and glossy in Cycles (inside the unwind housing, in its shadow): a dark base,
-  // half the direct light, the coat's highlight scaled the same way, little of the rim lights
+  // half the highlights, the coat's highlight scaled the same way, little of the rim lights
   'S2 PET roll': { k: 0.5, slots: { 'Principled BSDF|Base Color': hexlin('#1e2126') }, gain: [['S2_RimCyan', [0.2, 0.2]], ['S2_RimViolet', [0.2, 0.2]]],
     fn: (M) => patchMat(M, 'cc', (s) => { s.fragmentShader = s.fragmentShader.replace(DIRECT_K, DIRECT_K + '\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect *= rtLightK;\n#endif'); }) },
   // S9 handler shaft (key 190): polished steel in Cycles (it mirrors the bright set); WebGL has only the area lights'
@@ -681,9 +695,35 @@ const CAL = {
 // shifts the phase) and it is about twice as saturated: thickness +40 nm, film weight 0.55 (S6 dies 0.45). Key 108
 // wafer, Lab: L 47 a +1.1 b -6.1 (sd a 8.5, b 11.1) vs Cycles L 51 a +2.0 b -5.3 (6.3, 10.6)
 const FILM_DT = 40, FILM_W = { 'S6 die': 0.45 }, FILM_W0 = 0.55;
+// Highlight light cost (baked lighting: the lights give highlights only). The player's spread clip and LTC for the
+// rig's 6-9 rect lights were about two thirds of a frame on the integrated GPU (tray 46 ms at 2x density, 12 ms with
+// every light at 0 W). Three cuts, all through player options (maskSkip, lightsOff, M.rt.lightsOff; FORMAT.md):
+// - a light whose highlight is masked for the material (feature lightMask: rtAreaMask.y = 0: invisible to glossy rays,
+//   e.g. the S8 key / top / fill / back and the S4m plasma light, linked away, or a scene.js gain 0) is made dark: the
+//   same image (the player would evaluate it and multiply by 0); debond 37 -> 23 ms;
+// - HL_DROP: rig lights whose highlights a shot does without (their diffuse light stays in the bake). Each rig light
+//   was left out alone on every 4th frame and compared with Cycles (MAE); the ones listed change their shot's mean
+//   by -0.16 to +0.06 (the Back light, by contrast, +0.2 to +3.5 in all but one shot, Top +1.5 in dice); the set was
+//   then checked on every frame (prober keeps RimViolet: the clean platform's violet rim at 53-55; section / grind /
+//   ft keep Top and Key). Each one left out saves its spread clip and LTC on every pixel of the shot; the light stays
+//   in the scene at 0 W, so the programs are still shared. (Left out of grind: S4_RimCyan, whose link switch in
+//   poseShot then has nothing to switch.)
+// - HL_OFF: large rough surfaces whose highlights the shot does without (M.rt.lightsOff 'all': no rect light in their
+//   programs): the S2 powder-coated cabinets and white rolls (coat 25 -> 19 ms, MAE 4.13 -> 4.09), the S3s cleaning
+//   layer and base slab (section 29 -> 18 ms, MAE 2.79 -> 2.85), the S5 porous ceramic and anodised chuck (MAE
+//   unchanged). Not the S5 dicing tape, the S9 load board / socket or the S9t boards: their highlights matter (MAE
+//   +0.3 to +6 on 107-111 / 184-207).
+const HL_OFF = new Set(['S2 powder', 'S2 white roll', 'S3s clean', 'S3s base', 'S5 porous', 'S5 chuck anod']);
+const HL_DROP = {
+  products: ['Fill', 'RimCyan', 'RimViolet'], coat: ['Top', 'Key'], prober: ['RimCyan', 'Top'],
+  section: ['RimCyan'], grind: ['Fill', 'RimCyan'], metal: ['Top'], dice: ['Fill'],
+  carrier: ['Fill', 'Top', 'Key'], rdl: ['Fill', 'RimViolet', 'Top'], debond: ['RimViolet'],
+  ft: ['Fill', 'RimViolet'], tray: ['Fill'],
+};
 function calibrate(player, sh) {
   for (const [, M] of sh.mats) {
     if (!M.rt || M.rt.catcher) continue;
+    if (HL_OFF.has(M.name)) M.rt.lightsOff = 'all';
     const c = CAL[M.name];
     if (c) {
       if (c.k !== undefined && M.rt.lightK) M.rt.lightK.value = c.k;
@@ -706,10 +746,10 @@ function calibrate(player, sh) {
       setSlot(M, `M|${M.name}|Mix|B_Color`, RDL_COPPER);
       setSlot(M, `M|${M.name}|Principled BSDF|Metallic`, [RDL_METAL]);
     } else if (M.name === 'S7 mould' && M.rt.lightK) {
-      M.rt.lightK.value = RDL_MOULD_K;
+      // (poseShot sets the share; up-facing fragments only, baked diffuse light and highlights)
       patchMat(M, 'up', (s) => {
         s.fragmentShader = s.fragmentShader.replace(DIRECT_K,
-          '{ float rtUpK = mix(1.0, rtLightK, smoothstep(0.5, 0.9, rtN.z)); reflectedLight.directDiffuse *= rtUpK; reflectedLight.directSpecular *= rtUpK; }');
+          '{ float rtUpK = mix(1.0, rtLightK, smoothstep(0.5, 0.9, rtN.z)); reflectedLight.indirectDiffuse *= rtUpK; reflectedLight.directDiffuse *= rtUpK; reflectedLight.directSpecular *= rtUpK; }');
       });
     }
     // S3 section (keys 55-66): the liner / adhesive layers are transmissive (transparent blending, no depth write), so
@@ -767,11 +807,21 @@ function holdBlend(F, on) {
 
 export default {
   // player options (rt-player.js, opt-in): compile one program group per task and pause background compiles while
-  // the page scrolls; skip 0 W / clipped rect lights and average the spread over 2 x 2 on the low tier; thin-film
-  // base reflectance floor (the S5 / S6 / S9 silicon rainbow)
+  // the page scrolls; thin-film base reflectance floor (the S5 / S6 / S9 silicon rainbow). ('rectFast' only applies
+  // without a bake.)
   compileChunk: true,
-  rectFast: true,
+  // highlight light cost (see HL_DROP / HL_OFF above): rect lights masked to 0 for a material are skipped at the top
+  // of their iteration (player maskSkip); HL_DROP's rig lights are left out of their shots (player lightsOff)
+  maskSkip: true,
+  lightsOff: (shot, light) => (HL_DROP[shot] || []).some((r) => light.endsWith('_' + r)),
+  // baked lighting, highlights: the area lights' Cycles spread averaged over 2 x 2 samples (player default 1: the
+  // attenuation at the clipped area's centre, which over-lit the rig's narrow-spread softboxes on the steel / pan /
+  // chuck rims: f204 MAE 5.6 -> 3.5, f188 5.0 -> 3.9, f81 7.4 -> 6.6; 4 x 4 gives the same within 0.03)
+  bakedSpread: 2,
   filmBaseF0: 0.10,
+  // irradiance volume sampled this many probe spacings off the surface along its normal (rt-player volBias): the
+  // S5 tape, S3 cleaning layer and S7 right panel lie between two probe layers, the lower one dark under them
+  volBias: 0.75,
   setupShot(player, sh, THREE) {
     // procedural meshes first (fadePrepass below must see the S5 BG tape, which fades)
     if (sh.name === 'products') {
@@ -797,15 +847,15 @@ export default {
     }
     fadePrepass(sh, THREE);
     if (sh.name === 'rdl') {
-      // the right panel's slabs (procedural): light-linked RDL layers get their own material copies, as baked ones do
+      // the right panel's slabs (procedural, volume-lit): light-linked RDL layers (S7 copper strip) get their own
+      // material copies, as exported ones do
       sh.proc = { slabs: [] };
       for (const [obName, matName, size, z0, z1] of S7_SLABS) {
         const ob = sh.byName.get(obName);
         if (!ob) continue;
         const G = new GridSlab(THREE, size, z0, z1);
         G.build(0);
-        let M = player.material(sh, matName, G.g);
-        if (/rdl/.test(obName) && player.feat && player.feat.has('lightMask')) M = player.materialVariant(sh, M, 'lm:' + obName, { lmObj: obName });
+        const M = linkedMat(player, sh, player.material(sh, matName, G.g), obName);
         const mesh = new THREE.Mesh(G.g, M);
         ob.node.add(mesh); ob.meshes = [mesh]; ob.noMerge = true;
         sh.proc.slabs.push({ G, mesh, ob });
@@ -884,15 +934,26 @@ export default {
       groups.forEach((g, k) => { for (const F of g) { F.pre.renderOrder = 1000 + 2 * k; F.m.renderOrder = 1001 + 2 * k; } });
     }
     if (sh.name === 'rdl') {
-      // the mould's top takes its dim direct-light share (RDL_MOULD_K: the RDL layers' shadow in Cycles) only once the
-      // first layer covers it: the seed layer's CTRL_seed (0 at f148.5, 1 at f149.5); the bare mould before that is
-      // lit like Cycles' (it read dark slate over f138-148 and jumped to light grey at f149)
+      // the mould's top takes its dim share (RDL_MOULD_K: the RDL layers' shadow in Cycles) only once the first layer
+      // covers it: the seed layer's CTRL_seed (0 at f148.5, 1 at f149.5); the bare mould before that is lit like
+      // Cycles' (it read dark slate over f138-148 and jumped to light grey at f149)
       if (sh.amcSeed === undefined) {
         sh.amcSeed = sh.valTracks.find((T) => T.key === 'M|S7 rdl1 p0|CTRL_seed|out') || null;
         sh.amcMould = [...sh.mats.values()].filter((M) => M.name === 'S7 mould' && M.rt && M.rt.lightK);
       }
       const s = sh.amcSeed ? Math.min(1, Math.max(0, sh.amcSeed.eval(f)[0])) : 1;
       for (const M of sh.amcMould) M.rt.lightK.value = 1 + (RDL_MOULD_K - 1) * s;
+    }
+    if (sh.name === 'tray' && sh.catcher && sh.catcher.opacity) {
+      // the tray's contact shadow fades in with its shadow spot (S9t_floor_ShadowSpot 0 -> 6.6e5 W over 199-204); the
+      // catcher shadow is baked with the spot on (f207)
+      if (sh.amcSpot === undefined) {
+        const oi = sh.objects.findIndex((o) => o.js && o.js.name === 'S9t_floor_ShadowSpot');
+        const T = sh.tracks.find((t) => t.o === oi && t.p === 'light_energy');
+        sh.amcSpot = T ? { ob: sh.objects[oi], max: Math.max(1e-9, ...Array.from(T.v)) } : null;
+      }
+      const S = sh.amcSpot, lt = S && S.ob.lt;
+      sh.catcher.opacity.value = S && lt && lt.light_energy !== undefined ? Math.min(1, Math.max(0, lt.light_energy / S.max)) : 1;
     }
     const P = sh.proc;
     if (!P) return;
@@ -912,7 +973,8 @@ export default {
     }
     if (sh.name === 'grind') {
       // s4_grind.grind_pose switches the cyan rim's light linking per frame: EXCLUDE the wafer only over CYAN_OFF
-      // (72.5-74.5); the bake holds one state, so the receiver entry follows the frame here (feature lightMask)
+      // (72.5-74.5); the bake holds one state, so the receiver entry follows the frame here (feature lightMask; the
+      // highlights; the wafer's diffuse light comes from the volume, baked at f78 with the wafer lit)
       const L = sh.lights.find((l) => l.obj.userData.rtName === 'S4_RimCyan');
       const lk = L && L.obj.userData.rtLink;
       if (lk) { if (f >= 72.5 && f <= 74.5) lk.recv.set('S4g wafer', 'EXCLUDE'); else lk.recv.delete('S4g wafer'); }

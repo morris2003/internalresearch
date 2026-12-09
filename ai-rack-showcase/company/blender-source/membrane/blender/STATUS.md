@@ -18,32 +18,51 @@ on the page as its fallback (reduced motion, Save-Data, no WebGL2, CDN blocked, 
   the fibre bundle gets a self-AO attribute and the particle clouds are collapsed for `scene.js` to draw. Details in
   its docstring.
 - `export_rt.py` (added) registers the adapter as `scene` and runs the exporter. Output: `company/membrane/rt/scene.glb`,
-  `bake.bin`, `bake.json`. Config: step 0.25; extras ring `fl` / `fr`; `share_meshes` (the module is written once
-  for intro, module and module2); `attr_u8` (AO / coagulation as u8); `quant_objspace` ['Ring sponge ring'];
-  features `lightMask` (the wind shot's rim / flange light linking) and `agxWide` (highlights up to display 255 like
-  the frames: label paper, potting face, white sponge).
-- Run in this folder (Python 3.13 with bpy 5.3, pillow, numpy, as for `render_seq.py`):
+  `bake.bin`, `bake.json`, `lm/*.webp`. Config: step 0.25; extras ring `fl` / `fr`; `share_meshes` (the module is
+  written once for intro, module and module2); `attr_u8` (AO / coagulation as u8); `quant_objspace` ['Ring sponge
+  ring']; features `lightMask` (the wind shot's rim / flange light linking) and `agxWide` (highlights up to display 255
+  like the frames: label paper, potting face, white sponge); `light` (below).
+- Baked lighting (2026-12-09; bake feature `baked`, `../../tools/rt_light.py`, CONFIG `light` with every choice
+  commented): Cycles bakes the DIFFUSE light per shot (1024 samples) at the page's key frames: lightmaps (2048 px;
+  k_pct 80 for module / dope) for the static parts, irradiance volumes (vol_res 32) for the sponges, the module's
+  housing / caps / potting discs / flow tubes and the dope liquid, light layer M_EndKey, catcher shadows (margin 3);
+  intro / module2 reuse the module's lightmap (`reuse`), wind holds wheel and roller at the bake frame's angle
+  (`static`, scene.js drops their rotation), `linking` keeps the wind rims' light linking in the lightmap. The
+  HIGHLIGHTS still come from the shots' lights in the player (specular only); scene.js keeps only the lights and
+  per-material highlights the frames show (`LIGHTS_OFF`, `NO_HL`, `GLASS_LIGHTS`: each turned off and measured at the
+  key frames), gives the clear end caps a brighter reflection environment (as the steel's) and draws depth
+  pre-passes (sponges, fibre bundle, scale3 slab). iGPU (AMD Radeon) GPU ms per frame at
+  2x density / MSAA 2, one shot at a time: before 32-168, now 11-15.5 (a cross-dissolve draws two shots: up to ~30);
+  see FORMAT.md "Baked lighting".
+- Run in this folder with the Blender app (GPU, OptiX; the trailing `--` is required):
 
-      python3 -W ignore export_rt.py          # ~2.5 min on 2 cores
+      blender -b --factory-startup --python export_rt.py --          # ~11 min on an RTX 5090 laptop
 
   Options: `--out DIR`, `--only ring,tff`, `--step N`. `--only` writes a bake with only those shots and `--step`
   changes the sampling: use them with `--out` pointing to a scratch folder, or they overwrite the page's bake. The
-  exporter leaves `rt_export.log` here (not part of the site; delete it).
+  exporter leaves `rt_export.log` here (not part of the site; delete it). Old `lm/` files no shot names any more are
+  not removed by the exporter: delete them by hand.
 - `company/membrane/rt/scene.js` is hand-written and is the source of truth: it grows the ring sponge from the baked
   fronts (per-vertex coagulation as the GN field computes it) and draws it in scale1 too, de-quantises the sponge's
-  int16 positions in its own material variants, draws the particle clouds, sets the contact-shadow opacity per shot,
-  and holds the look calibration (dope band, fibre lumen, housing top line and label, tank legs, TFF pores) and the
-  option `texAnisotropy` 8. Changes to `stages/s3_ring.py` (fronts) or `lib/sponge.py` must be checked against it.
+  int16 positions in its own material variants, draws the particle clouds, scales the baked contact shadows per shot
+  (`CATCHER_K`, matched to the frames' alpha; the module's fades with the floor lift), holds the look calibration (dope
+  band, fibre lumen, housing top line and label, tank legs, sponge pore occlusion, TFF pores) and the GPU trims above,
+  and the options `texAnisotropy` 8 and `padLights` false. Changes to `stages/s3_ring.py` (fronts) or `lib/sponge.py`
+  must be checked against it.
 - Page patch: `python3 ../../tools/apply_rt.py ../../../membrane/index.html --check` (every patch point yes). Format,
   exporter config and scene.js options: `company/shared/rt/FORMAT.md`; how-to (new page, re-export, checks):
   `company/README.md`, section 即時運算主視覺.
-- Sizes: scene.glb 13.52 MB (ring sponge 6.38, TFF sponge 1.99, fibre bundle 1.68), bake.bin 0.31 MB, bake.json
-  0.55 MB, scene.js 0.03 MB. Possible savings: split the ring sponge into primitives under 65,536 vertices (u16
-  indices, ~1.7 MB less), drop the fibre bundle's Subdivision (~1.2 MB less).
+- Sizes (baked lighting, 2026-12-09): scene.glb 14.41 MB (ring sponge 6.38, fibre bundle 2.52 with its lightmap UVs,
+  TFF sponge 1.99), bake.bin 1.57 MB (irradiance volumes), bake.json 0.55 MB, lm/ 3.35 MB in 25 files (2.88 MB
+  without the phones' `-m` maps; the module's M_EndKey layer alone 0.58 MB), scene.js 0.05 MB. Before: scene.glb 12.94,
+  bake.bin 0.31, bake.json 0.55 MB, no lm/. Possible savings: split the ring sponge into primitives under 65,536
+  vertices (u16 indices, ~1.7 MB less; a shared exporter change), drop the fibre bundle's Subdivision (~1.2 MB less).
 - Known differences from the frames (minor): at f62 the dope band is a little more orange than the frame's yellow and
   its edges softer (depth of field); the housing's top edge is a bright line on the dark page, and on the light page
-  Cycles' thin dark glass edge is missing; at f118 the module's floor shadow is lighter; fibres behind the housing are
-  thinner (no refraction / magnification); the TFF wall's depth of field is less soft than Cycles'.
+  Cycles' thin dark glass edge is missing; fibres behind the housing are thinner (no refraction / magnification); the
+  TFF wall's depth of field is less soft than Cycles'; the tank steel is lighter and less teal than the frames' (all
+  reflection: hand-made metal environment); the baked floor shadows are softer than the frames' near the casters (dope /
+  wind: a faint elliptical edge of the contact spot's cone shows in the bake on the light page).
 
 ## Final pass (2026-12-03, page audit)
 Stage 5, frames 91-101: on the page these frames read as a bright full-frame flash (the scale1 push-in ended at

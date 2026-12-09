@@ -36,6 +36,29 @@ CONFIG = {
     'procedural': {'micro': ['spiral_trail', 'spiral_trail_sheath', 'dither_trail', 'dither_trail_sheath']},
     'extras': {'micro': {'fw': _micro_fw, 'g': _micro_g}},
     'edge_fade': 0.06,
+    # GLB size: shared quantized positions, lightmap-UV-independent vertex order, float32 JSON numbers
+    # (scene.glb 3.16 -> 2.55 MB, render cost 0.005 MAE mean)
+    'dedupe_pos': True, 'lm_canon': True, 'json_f32': True,
+    # Cycles-baked lighting (tools/rt_light.py): bake frame per shot = a frame where (nearly) everything of the shot
+    # is in place and lit as usual; lightmap atlas size and Cycles samples
+    'light': {
+        'frames': {'ext': 16, 'stack': 34, 'rail': 42, 'pair': 52, 'load': 70, 'micro': 147, 'module': 166,
+                   'cpo': 184, 'oe': 200},
+        'size': 2048, 'samples': 512,
+        # AO reach (scene units) where the default (8 % of the subject) is too short: the bench inside the closed
+        # cabinet must see the cabinet walls, or its reflections show the studio lights through them
+        'ao_dist': {'ext': 0.5},
+        # the animated lights (lamp + interior in ext, the vision ring in load, needle strip + UV pool in micro) are
+        # weak next to the studio rig: each light layer is baked with only its own lights on, so its noise is its own
+        # light's, not the whole base lighting's (the difference to the base was mostly base noise, 400-480 KB a file)
+        'layer_isolate': True,
+        # WebP quality per image kind (light layers keep the default 88: 85 left coloured specks on the load die)
+        'quality': {'lm': 80, 'm': 80, 'ao': 70, 'catcher': 75},
+        # at most 800 light probes per shot volume (bake.bin -0.70 MB, cost 0.012 MAE mean, 0.087 worst)
+        'vol_max': 800,
+        # the needle strip adds about 0.05 % of the micro base light: keep it in the base bake, no layer of its own
+        'no_layer': {'micro': ['MICRO_needle_strip']},
+    },
 }
 
 

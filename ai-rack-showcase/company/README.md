@@ -1,6 +1,6 @@
 # 公司研究頁（膜淨材料、凌嘉科、山太士、高明鐵）
 
-公司研究頁，從「AI 產業投資地圖」3D 入口網頁的資訊卡點進來。每一頁的開場是 Blender 做的製程動畫，在讀者的瀏覽器裡用 Three.js 即時畫出（不支援時改播預先渲染的序列圖，見下方「即時運算主視覺」）：讀者往下捲，一步一步看公司的工藝怎麼做；接著由淺入深介紹製程與能力、產品、市場、競爭態勢、專利與未來發展，能用圖表說明的地方都改成圖表（價值鏈、製程流程、市場規模、競品定位、專利地圖、時間軸等）。
+公司研究頁，從「AI 產業投資地圖」3D 入口網頁的資訊卡點進來。每一頁的開場是 Blender 做的製程動畫，在讀者的瀏覽器裡用 Three.js 即時畫出：模型在 Blender 裡建好，光影（漫射光、陰影、反彈光、地面接觸陰影）先用 Blender 的 Cycles 烘焙成貼圖，瀏覽器只負責查表與畫高光，整合式顯示卡也跑得順（不支援時改播預先渲染的序列圖，見下方「即時運算主視覺」）：讀者往下捲，一步一步看公司的工藝怎麼做；接著由淺入深介紹製程與能力、產品、市場、競爭態勢、專利與未來發展，能用圖表說明的地方都改成圖表（價值鏈、製程流程、市場規模、競品定位、專利地圖、時間軸等）。
 
 | 資料夾 | 公司 | 主視覺 | 部署後的網址 |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 
 威剛的研究頁暫時下架；入口網頁的威剛卡片保留，報告按鈕顯示「撰寫中」。
 
-`blender-source/` 是主視覺的 Blender 場景、渲染與匯出程式，網頁不會用到；會跟著 repo 一起公開，不想公開可以整個刪掉。`shared/rt/` 是四頁共用的即時運算播放器，網頁會用到，**不能刪**。
+`blender-source/` 是主視覺的 Blender 場景、渲染、烘焙與匯出程式，以及每一頁各鏡頭的 Blender 模型檔（`blender-source/<公司>/models/<鏡頭>.blend`，可以直接用 Blender 開啟），網頁不會用到；會跟著 repo 一起公開，不想公開可以整個刪掉。`shared/rt/` 是四頁共用的即時運算播放器，網頁會用到，**不能刪**。
 
 ---
 
@@ -25,7 +25,7 @@ membrane/
 ├─ frames/
 │  ├─ d/q-000.webp …  桌機用的序列圖（1200×900）
 │  └─ m/q-000.webp …  手機用的序列圖（720×540）
-└─ rt/               即時運算主視覺的場景：scene.glb、bake.bin、bake.json、scene.js（見下方「即時運算主視覺」）
+└─ rt/               即時運算主視覺的場景：scene.glb、bake.bin、bake.json、scene.js，以及 lm/（Cycles 烘焙的光照貼圖，見下方「即時運算主視覺」）
 
 shared/rt/           四頁共用：即時運算播放器 rt-player.js、材質轉換 rt-graph.js、色調對照表 agx-mhc*.bin、格式說明 FORMAT.md
 ```
@@ -99,11 +99,13 @@ python3 -m http.server 8000
 
 `blender-source/<公司>/blender/` 是場景與渲染程式（整個場景用程式建出來；膜淨的 Qflow 外殼另外讀 `blender-source/membrane/src/qflow.glb`）。`STATUS.md` 記錄每一段的內容、鏡頭與已知問題。序列圖是透明背景的 PNG，同一組圖在暗色、亮色主題都能用。換場（例如從整機切到腔體內、從腔體切到單顆封裝）是兩個鏡頭各渲染一次再用 2D 交叉淡化，`render_seq.py` 會自動處理。
 
-1. 安裝 Python 3.13，再安裝 Blender 的 Python 模組與圖片工具：
+1. 安裝 Blender 5.3（從 <https://www.blender.org/download/> 下載；Windows 可以用免安裝的 zip 版，解壓即可），再替 Blender 內建的 Python 裝圖片工具 Pillow（numpy 已內建）。烘焙光影（見下方「即時運算主視覺」的「光影烘焙」）要用 Cycles 的顯示卡運算，有 NVIDIA 顯示卡會自動用 OptiX：
 
    ```bash
-   python3 -m pip install bpy==5.3.0 pillow numpy
+   "<Blender 資料夾>/5.3/python/bin/python.exe" -m pip install pillow
    ```
+
+   之後的指令都用 Blender 來執行 Python 腳本：`"<Blender 資料夾>/blender.exe" -b --factory-startup --python <腳本> -- <參數>`（最後的 `--` 一定要有，即使沒有參數）。只渲染序列圖時，也可以照舊安裝 Python 3.13 與 Blender 的 Python 模組（`python3 -m pip install bpy==5.3.0 pillow numpy`），直接用 `python3 <腳本>` 執行。
 
 2. 渲染，`--skip-existing` 可以接著上次中斷的地方繼續，也可以分成幾段同時跑（例如 `--frames 0-89 --threads 2` 與 `--frames 90-179 --threads 2`）。
 
@@ -149,6 +151,18 @@ python3 -m http.server 8000
 
 四頁的開場主視覺是**即時運算**的：同一個 Blender 場景先匯出成 glTF 模型（`scene.glb`）和逐張烘焙的動作、燈光與材質數值（`bake.bin`、`bake.json`），再由 Three.js（WebGL2）在讀者的瀏覽器裡依捲動位置即時畫出來，不再一張一張換圖。捲動時可以停在任何小數張數，畫面連續、不會一格一格跳；鏡頭、時間點、分段文字與外觀都和序列圖一樣（材質節點照 Blender 的寫法轉成著色器，色調用從 Blender 烘焙出來的 AgX 對照表）。序列圖仍留在頁面上，當作退回用的版本。
 
+### 光影烘焙（Cycles）
+
+以前播放器在讀者的瀏覽器裡逐像素計算每個鏡頭的 6–13 盞 Blender 面光源（漫射與高光，外加陰影貼圖），整合式顯示卡一張畫面要 30–190 毫秒，捲動明顯卡頓。現在匯出時先用 Blender 的 Cycles（顯示卡運算）把光影算好、存成貼圖，瀏覽器只查表：
+
+- **漫射光**：不動的物件烘成一張光照貼圖（只存「照到多少光」，不含物件本身的顏色，顏色仍由材質節點在瀏覽器裡算，所以程式產生的紋理與會變色的材質都照常）；會動、每張重建、或 scene.js 產生的物件改查一個 3D 的「光照體積」（每個格點記錄六個方向的受光）。陰影、反彈光、腔體內部的暗部都包含在內。
+- **會變化的燈**（UV 照射、加熱燈、電漿光等）：每一組另外烘一張，瀏覽器依那盞燈的亮度曲線疊加。
+- **地面接觸陰影**（shadow catcher）：烘成一張陰影貼圖，不再即時算陰影貼圖。
+- **高光**：鏡頭原本的燈仍在瀏覽器裡畫，但只算高光（金屬、玻璃、亮面上的燈影），不算漫射，也不算陰影。
+- 烘焙在 `blender-source/tools/rt_light.py`，由匯出器 `rt_export.py` 在每個鏡頭匯出前呼叫；設定是各家 `export_rt.py` 的 `CONFIG['light']`（每個鏡頭的烘焙張數、貼圖大小、哪些物件當成不動／會動、借用另一個鏡頭的光照貼圖等，完整清單見 `shared/rt/FORMAT.md` 的「Baked lighting」）。
+- 效果（AMD Radeon 整合式顯示卡）：2 倍解析度時每個鏡頭一張畫面的顯示卡時間，原本最慢的鏡頭要 51–168 毫秒（高明鐵 51、凌嘉科 148、膜淨 168），現在 10–43 毫秒（各頁最慢的鏡頭：高明鐵 30、山太士 43、凌嘉科 37、膜淨 27）。以 1.25 倍解析度（一般筆電）快速捲動整段：99% 的畫面在 17 毫秒內；再次開啟時每頁最多一張超過 50 毫秒，第一次開啟（瀏覽器快取還是空的）時各頁有 3–7 張 50–130 毫秒的停頓。和 Cycles 渲染的序列圖相比，抽樣的關鍵畫面差異都與原本的即時版相當或更小。整合式顯示卡一開始用 1.5 倍解析度，夠快時自動調高。
+- 播放器另外做了兩件事：每個鏡頭第一次畫完後的錯誤檢查（會讓瀏覽器等顯示卡做完所有工作，造成 60–130 毫秒的停頓）改到讀者停下來時才做；顯示卡還沒畫完前兩張時先不送新的一張（畫面保留上一張），避免工作堆積造成整頁卡住。
+
 ### 檔案
 
 ```
@@ -165,12 +179,13 @@ company/
    ├─ bake.bin         逐張取樣的位置、燈光、材質數值、動態網格
    ├─ bake.json        索引：時間軸、鏡頭、物件、燈光、材質節點
    ├─ scene.js         手寫：烘焙帶不過來的部分（粒子、軌跡線、每張重建的膜片）、外觀校正、播放器選項
+   ├─ lm/              Cycles 烘焙的光影：<鏡頭>.webp（光照貼圖；-m 是手機用的半尺寸）、-ao（遮蔽）、-l<n>（會變化的燈）、-c<n>（地面陰影）
    └─ file-bundle.js   場景包：這個資料夾的其他檔案（從磁碟開啟時才用，make_file_bundle.py 產生）
 ```
 
-凌嘉科的 `rt/` 另外有 `scene-data.json`（濺鍍粒子與盲孔填料的參數、交叉淡化表）和 `line-shadow-ext.png`、`line-shadow-cut.png`（產線地面陰影，用 Cycles 烘焙），都由它的 `scene.js` 讀。
+凌嘉科的 `rt/` 另外有 `scene-data.json`（濺鍍粒子與盲孔填料的參數、交叉淡化表），由它的 `scene.js` 讀（產線的地面陰影現在和其他頁一樣在光影烘焙裡，以前另外烘的 `line-shadow-*.png` 已不再使用）。
 
-頁面的 `index.html` 裡多了幾段標記 `rt-hero` 的程式，由 `blender-source/tools/apply_rt.py` 加上去，不要手改：`<head>` 裡的 importmap（從 cdn.jsdelivr.net 載入 three@0.170.0）、`tick()` 先交給即時播放器畫、序列圖中間張的延後載入與播放器啟動期間的下載優先順序、`?rt=force` 與「改用即時 3D」關掉頁面本身的減少動態模式（並重新排入中間張），以及 `</body>` 前的一段模組程式（啟動播放器、從磁碟開啟時讀場景包、圖說旁的狀態說明）。`blender-source/` 裡相關的程式（網頁不會用到）：`tools/rt_export.py`（共用匯出器）、`tools/rt_agx_lut.py`（烘焙色調對照表）、`tools/apply_rt.py`（頁面修補）、`tools/make_file_bundle.py`（產生場景包）、每一家的 `<公司>/blender/export_rt.py`（該場景的匯出設定；凌嘉科與膜淨另有轉接用的 `rt_scene.py`）。
+頁面的 `index.html` 裡多了幾段標記 `rt-hero` 的程式，由 `blender-source/tools/apply_rt.py` 加上去，不要手改：`<head>` 裡的 importmap（從 cdn.jsdelivr.net 載入 three@0.170.0）、`tick()` 先交給即時播放器畫、序列圖中間張的延後載入與播放器啟動期間的下載優先順序、`?rt=force` 與「改用即時 3D」關掉頁面本身的減少動態模式（並重新排入中間張），以及 `</body>` 前的一段模組程式（啟動播放器、從磁碟開啟時讀場景包、圖說旁的狀態說明）。`blender-source/` 裡相關的程式（網頁不會用到）：`tools/rt_export.py`（共用匯出器）、`tools/rt_light.py`（Cycles 光影烘焙）、`tools/save_models.py`（把每個鏡頭存成 `.blend` 模型檔）、`tools/rt_agx_lut.py`（烘焙色調對照表）、`tools/apply_rt.py`（頁面修補）、`tools/make_file_bundle.py`（產生場景包）、每一家的 `<公司>/blender/export_rt.py`（該場景的匯出設定；凌嘉科與膜淨另有轉接用的 `rt_scene.py`）。
 
 ### 頁面怎麼運作、什麼時候改播序列圖
 
@@ -244,10 +259,10 @@ python3 -I blender-source/tools/make_file_bundle.py <公司> --check  # 檢查�
    - `share_meshes`：同一組模型出現在好幾個鏡頭時只寫一次；
    - `detect_rebuild`、`dyn_uvs`、`dyn_tol`：場景在原地重建網格（例如膜片剝離）時用；
    - `features`：播放器的選用功能，例如 `thinFilm`（薄膜干涉的彩虹色）、`lightMask`（燈光只照特定物件、只出現在反射裡）、`agxWide`（亮部到 255）。
-2. **匯出**：在 `blender-source/<公司>/blender/` 裡執行（Python 與 `bpy` 照「重新渲染主視覺（Blender）」第 1 步安裝）：
+2. **匯出**：先在 `CONFIG` 加上 `light`（光影烘焙：每個鏡頭的烘焙張數，選「東西都到位、打光正常」的那一張；其他選項照高明鐵的寫法，完整清單見 `shared/rt/FORMAT.md`），再在 `blender-source/<公司>/blender/` 裡用 Blender 執行（安裝照「重新渲染主視覺（Blender）」第 1 步）：
 
    ```bash
-   python3 -W ignore export_rt.py
+   "<Blender 資料夾>/blender.exe" -b --factory-startup --python export_rt.py --
    ```
 
    會寫出 `company/<公司>/rt/` 的 `scene.glb`、`bake.bin`、`bake.json`，並在場景資料夾留一份 `rt_export.log`（只供檢查，可以刪，不用提交；儲存庫根目錄的 `.gitignore` 已排除它和 `__pycache__/`）。其他參數：`--out <資料夾>`（寫到別的地方）、`--step <張數>`（取樣間隔）、`--only 鏡頭1,鏡頭2`（只匯出這幾個鏡頭）。試做時一定要加 `--out` 指到別的資料夾：`--only` 寫出的檔案只有那幾個鏡頭，較粗的 `--step` 會讓動作失真，都會蓋掉頁面正在用的檔案。
@@ -278,16 +293,13 @@ python3 -I blender-source/tools/make_file_bundle.py <公司> --check  # 檢查�
 ### 場景改了之後重新匯出
 
 1. 序列圖照「重新渲染主視覺（Blender）」重新渲染（退回用的版本要和即時版一致）。
-2. 在 `blender-source/<公司>/blender/` 裡重新匯出（時間是在與其他工作共用的機器上、用 2 個核心量的）：
+2. 在 `blender-source/<公司>/blender/` 裡用 Blender 重新匯出（含光影烘焙，要用顯示卡跑 Cycles；最後的 `--` 一定要有）：
 
-   | 公司 | 指令 | 約需 |
-   |---|---|---|
-   | 膜淨 | `python3 -W ignore export_rt.py` | 2.5 分鐘 |
-   | 凌嘉科 | `python3 -W ignore export_rt.py`，接著 `python3 -W ignore export_rt.py --line-shadow` | 105 秒＋30 秒 |
-   | 山太士 | `python3 -W ignore export_rt.py` | 35 秒 |
-   | 高明鐵 | `python3 -W ignore export_rt.py` | 40 秒 |
+   ```bash
+   "<Blender 資料夾>/blender.exe" -b --factory-startup --python export_rt.py --
+   ```
 
-   凌嘉科產線的地面陰影是另外用 Cycles 烘焙的圖，第一行不會更新它，所以兩行都要跑；`--data-only` 只重寫 `scene-data.json`。
+   約需時間（RTX 5090，四頁同時匯出時量的；單獨跑會快一些）：膜淨 14 分鐘、山太士 11.5 分鐘、凌嘉科 9 分鐘、高明鐵 8 分鐘。只想試一兩個鏡頭時加 `--only 鏡頭A,鏡頭B --out <暫存資料夾>`（不要寫進 `rt/`，否則 `bake.json` 只剩那幾個鏡頭）。凌嘉科的 `--data-only` 只重寫 `scene-data.json`。之後在同一個資料夾執行 `"<Blender 資料夾>/blender.exe" -b --factory-startup --python ../../tools/save_models.py --`，更新 `models/` 裡的 .blend 模型檔。
 3. 對一下 `scene.js`：它用名稱找物件和材質，並照抄了這些網格的產生公式（例如高明鐵的找光軌跡、山太士的膜片與切割膠帶、凌嘉科的濺鍍粒子）。物件或材質改名、刪掉，或 `stages/` 裡這些公式與常數改了，`scene.js` 要跟著手動改。
 4. 張數或分段改了：頁面的 `SEQ.count` 和 `#stepList` 照「重新渲染主視覺（Blender）」最後一段改；即時版的時間軸從 `bake.json` 讀，不用另外改（凌嘉科的交叉淡化表在 `scene-data.json`，匯出時自動更新）。
 5. 場景包：匯出結束時會自動重新產生（記錄最後一行是 `file:// bundle rebuilt`）。之後在 `company/` 裡執行 `python3 -I blender-source/tools/make_file_bundle.py <公司> --check`，應該顯示 `up to date`；手動改了 `scene.js` 時要自己執行一次不加 `--check` 的那一行。
@@ -301,19 +313,21 @@ python3 -I blender-source/tools/make_file_bundle.py <公司> --check  # 檢查�
 
 ### 已知限制
 
-- **陰影**：物件之間沒有投射陰影，只有物件落在地面的接觸陰影（Blender 的 shadow catcher；凌嘉科產線的地面陰影是烘焙的圖）。被遮住的地方（機台內部、腔體裡）會比序列圖亮，各頁在 `scene.js` 用燈光增益局部壓暗。
-- **發光**：發光的物件（UV 光、電漿、光纖裡的光）本身會亮，但不會照亮旁邊的東西，也沒有間接光；光點比序列圖暗一些。
+- **陰影**：不動的物件之間的陰影、遮蔽與反彈光都在 Cycles 的烘焙裡（含地面接觸陰影）；**會動的物件**不會在別的物件上留下陰影（烘焙時把它們排除，否則陰影會凍結在原地），它們自己的明暗來自光照體積，比較柔、沒有銳利的陰影。高光不受遮擋：被完全包住的地方（機台內部）若看得到不該有的燈影，各頁在 `scene.js` 用燈光增益（`lightK`／`lightGain`）壓暗。
+- **發光**：會變化的燈（UV 照射、加熱燈、電漿光）照亮周圍的效果是烘焙的（依燈的亮度疊加）；發光材質本身照亮周圍的光只在烘焙那一張的狀態，之後的亮度變化不會反映在周圍。
 - **玻璃與反射**：沒有折射，玻璃以帶顏色的半透明畫；反射只有環境光，物件之間不會互相映照。
 - **材質節點**：少數 Blender 節點還不支援（Voronoi 的 F2／平滑／到邊緣距離、Magic、Brick、Gabor、曲線節點、各向異性、Sheen、次表面散射、體積），遇到時會略過或近似；凌嘉科盲孔裡的電漿（體積）由 `scene.js` 另外畫。
 - **第一次打開的編譯時間**：著色器要在讀者的裝置上編譯。在沒有顯示卡的測試環境（軟體繪圖 SwiftShader）量到：讀者所在位置的鏡頭可以開始畫要 2–10 秒，全部鏡頭在背景編譯完要 25–75 秒（讀者在這段時間捲動時，背景編譯會暫停，所以要再久一些），這段時間由序列圖補上。有顯示卡的電腦和手機通常快很多（沒有逐一實測）。
-- **下載量**（未壓縮；JSON、JS 經伺服器壓縮後小很多，`.glb`、`.bin` 會不會壓縮要看主機，GitHub Pages 沒有實測）：
+- **下載量**（未壓縮；JSON、JS 經伺服器壓縮後小很多，`.glb`、`.bin`、`.webp` 在 GitHub Pages 上不會再壓縮）。即時版實際下載（桌機／手機；手機用半尺寸的光照貼圖），括號裡是改成光影烘焙以前：
 
-  | 頁面 | `rt/` 合計 | 其中 `scene.glb` | 序列圖全部（桌機／手機） |
+  | 頁面 | 即時版下載（桌機／手機） | 其中 `scene.glb` | 序列圖全部（桌機／手機） |
   |---|---|---|---|
-  | 膜淨 | 13.8 MB | 12.9 MB | 15.6／8.1 MB |
-  | 凌嘉科 | 4.7 MB | 1.4 MB | 20.1／9.1 MB |
-  | 山太士 | 3.9 MB | 1.4 MB | 9.1／5.0 MB |
-  | 高明鐵 | 3.6 MB | 1.6 MB | 13.1／7.3 MB |
+  | 膜淨 | 15.8／15.1 MB（13.8） | 11.8 MB（12.9） | 15.6／8.1 MB |
+  | 凌嘉科 | 12.3／10.9 MB（4.7） | 3.8 MB（1.4） | 20.1／9.1 MB |
+  | 山太士 | 8.4／7.0 MB（3.9） | 2.1 MB（1.4） | 9.1／5.0 MB |
+  | 高明鐵 | 6.7／5.9 MB（3.6） | 2.6 MB（1.6） | 13.1／7.3 MB |
+
+  變大的部分是烘焙的光照貼圖（`rt/lm/`）與光照體積（`bake.bin`），以及光照貼圖的第二組座標；這是換取整合式顯示卡順暢的代價。已經用較低的 WebP 品質、合併相同的網格與縮小光照體積壓過一次（與 Cycles 的差異幾乎不變）。
 
   另外每頁都要載入 three.js 與它的附加模組約 1.1 MB（CDN 壓縮後約 0.3 MB）、共用的播放器與一張色調對照表約 0.26 MB（膜淨用的是 0.15 MB 的寬版對照表，不另載一般版）；封面與各步驟的關鍵圖照樣下載。膜淨的 `scene.glb` 特別大，是因為膜壁的海綿狀孔洞是真實的幾何（近拍時孔要是圓的、不能出現稜角），未壓縮時比它的手機版序列圖還大。
 - **效能**：CPU 每畫一張平均約 1–2 毫秒（SwiftShader 測量）；顯示卡的負擔視裝置而定，太慢時由自動調整畫質降解析度。沒有支援平行編譯（`KHR_parallel_shader_compile`）的裝置上，每一組著色器在一個步驟裡編完，這段時間頁面的程式暫停（畫面本身還能捲動，但主題按鈕、分段文字與序列圖要等它編完才更新）。分組之後（SwiftShader 量到，桌機）：背景編譯最長的一步從整個鏡頭的 3.4–7.6 秒縮短成最大的一組的 3.3–3.9 秒（SwiftShader 編一個大的著色器就要這麼久），而且只在讀者停下來時才編，讀者在背景編譯期間連續捲動 20 秒時，最長的一步從 1.8–10.5 秒降到 0.3–1.8 秒；讀者所在鏡頭的那一次（初始化）也分組，最長一步從 2.6–9.4 秒降到 0.7–3.3 秒。有平行編譯的瀏覽器照舊把整個鏡頭一次交給驅動程式在背景編。有顯示卡的裝置沒有實測。

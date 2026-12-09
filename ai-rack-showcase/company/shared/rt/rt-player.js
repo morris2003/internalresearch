@@ -23,6 +23,14 @@
 // 'compile' (program, log) | 'limits' (name, needed, available) | 'gl-error' (code) | 'slow' (msPerFrame) | 'init'.
 // errorInfo(e) gives that object for any error (stage 'init' and the message for errors without it).
 //
+// Baked lighting (bake feature 'baked', blender-source/tools/rt_light.py): Cycles has baked the shot's lighting, so
+// no light is evaluated here. Static lit objects read a lightmap (diffuse irradiance, multiplied by the material's own
+// diffuse colour from its node graph) and an AO map that occludes the reflections; moving / rebuilt / scene.js
+// objects read an irradiance volume (ambient cube per probe); lights whose energy changes are extra layers scaled by
+// their energy tracks; the reflections come from the shot's 360 deg capture of the studio (world + lights, as glossy
+// rays see them); the shadow-catcher floor shows a baked shadow. A frame then costs a few texture reads per pixel
+// instead of 6-13 area lights (LTC) and shadow maps, about a tenth of the GPU time on integrated GPUs.
+//
 // Quality tiers ('high' desktop / 'low' phones and weak GPUs): device-pixel-ratio cap, MSAA samples, shadow blur
 // samples; refraction is tinted transparency on every tier (option glassT); scene.js may adjust materials per tier.
 // The tier only sets where the player starts: an adaptive quality guard (see 'adaptive quality' below) then steps the
@@ -136,6 +144,11 @@ if (!THREE.ShaderChunk.lights_fragment_begin.includes(IRID_EVAL)) console.warn('
 function rectLoop(fast, n) {
   let s = RECT_LOOP_OUT;
   if (fast) s = s.replace('if ( rtAreaSpread[ i ].x < 1e8 ) {', 'if ( rtAreaSpread[ i ].x < 1e8 && dot( rectAreaLight.color, vec3( 1.0 ) ) > 0.0 ) {');
+  if (n === 1) {          // baked lighting (highlights only): the spread attenuation at the clipped area's centre
+    s = s.replace('rtSk < 16;', 'rtSk < 1;')
+      .replace('( vec2( float( rtSk - ( rtSk / 4 ) * 4 ), float( rtSk / 4 ) ) + 0.5 ) * 0.25', 'vec2( 0.5 )')
+      .replace('rtSm * ( 1.0 / 16.0 )', 'rtSm');
+  }
   if (n === 2) {
     s = s.replace('rtSk < 16;', 'rtSk < 4;')
       .replace('float( rtSk - ( rtSk / 4 ) * 4 ), float( rtSk / 4 ) ) + 0.5 ) * 0.25', 'float( rtSk - ( rtSk / 2 ) * 2 ), float( rtSk / 2 ) ) + 0.5 ) * 0.5')
@@ -147,6 +160,10 @@ function rectLoop(fast, n) {
 // The compiler premultiplies F0 / F90 by the closure weight (fades, holdout / transparent mixes, alpha), so with
 // F90 = 1 a surface at alpha ~0 still got the full grazing specular of every area light (a pale veil over faded parts
 // and over the transparent gaps of a patterned layer). With the feature the LTC term uses material.specularF90.
+// baked lighting with the shot's lights kept for highlights: their diffuse term (an LTC evaluation per rect light) is
+// dropped for lightmap / volume materials
+const RECT_DIFFUSE = 'reflectedLight.directDiffuse += lightColor * material.diffuseColor * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );';
+if (!THREE.ShaderChunk.lights_physical_pars_fragment.includes(RECT_DIFFUSE)) console.warn('[rt] three changed lights_physical_pars_fragment: baked rect diffuse not skipped');
 const LTC_FRESNEL = 'vec3 fresnel = ( material.specularColor * t2.x + ( vec3( 1.0 ) - material.specularColor ) * t2.y );';
 const LTC_FRESNEL_F90 = 'vec3 fresnel = ( material.specularColor * t2.x + ( vec3( material.specularF90 ) - material.specularColor ) * t2.y );';
 if (!THREE.ShaderChunk.lights_physical_pars_fragment.includes(LTC_FRESNEL)) console.warn('[rt] three changed lights_physical_pars_fragment: rectF90 off');
@@ -209,6 +226,7 @@ function typed(buf, ref) {
   const [off, n, dt] = ref;
   switch (dt) {
     case 'f32': return new Float32Array(buf, off, n);
+    case 'f16': return new Uint16Array(buf, off, n);             // half floats (raw bits; baked irradiance volume)
     case 'u16': return new Uint16Array(buf, off, n);
     case 'u32': return new Uint32Array(buf, off, n);
     case 'i16': return new Int16Array(buf, off, n);
@@ -305,6 +323,96 @@ const RT_FRAG_SETUP = /* glsl */`
   rtObjLoc = rtOLoc; rtObjRandom = 0.5;
 `;
 
+// ------------------------------------------------------------------------------------------------ baked lighting
+// (bake feature 'baked'). Lightmap UVs come in as the geometry attribute 'rtlm' (the GLB's 'rtLM' UV map).
+const BK_VERT_DECL = /* glsl */`
+#ifdef RT_LM
+attribute vec2 rtlm;
+varying vec2 vRtLm;
+#endif
+`;
+const BK_VERT_MAIN = /* glsl */`
+#ifdef RT_LM
+  vRtLm = rtlm;
+#endif
+`;
+// lightmap decode (rt_light.encode_irr): t = e^2.2, c = k t / (1 - t)
+function bkFragDecl(nl) {
+  let s = /* glsl */`
+#ifdef RT_BAKED
+uniform float rtSoK;
+#if RT_NLAYERS > 0
+uniform float rtLayW[ RT_NLAYERS ];
+#endif
+#ifdef RT_LM
+varying vec2 vRtLm;
+uniform sampler2D rtLmTex, rtAoTex;
+uniform float rtLmK;
+vec3 rtLmDec( vec3 e, float k ) { vec3 t = pow( e, vec3( 2.2 ) ); return k * t / max( vec3( 1.0 ) - t, vec3( 1.0 / 512.0 ) ); }
+`;
+  for (let i = 0; i < nl; i++) s += `uniform sampler2D rtLayTex${i};
+`;
+  s += /* glsl */`#if RT_NLAYERS > 0
+uniform float rtLayK[ RT_NLAYERS ];
+#endif
+#endif
+#ifdef RT_VOL
+uniform highp sampler3D rtVolXp, rtVolXm, rtVolYp, rtVolYm, rtVolZp, rtVolZm;
+uniform vec3 rtVolMin, rtVolSize, rtVolDims, rtVolBias;
+uniform float rtVolSlabs;
+vec4 rtVolAt( vec3 g, vec3 n, vec3 n2, float slab ) {
+  vec3 uvw = vec3( g.xy / rtVolDims.xy, ( g.z + slab * rtVolDims.z ) / ( rtVolDims.z * rtVolSlabs ) );
+  vec4 cx = n.x >= 0.0 ? texture( rtVolXp, uvw ) : texture( rtVolXm, uvw );
+  vec4 cy = n.y >= 0.0 ? texture( rtVolYp, uvw ) : texture( rtVolYm, uvw );
+  vec4 cz = n.z >= 0.0 ? texture( rtVolZp, uvw ) : texture( rtVolZm, uvw );
+  return n2.x * cx + n2.y * cy + n2.z * cz;
+}
+#endif
+#endif
+`;
+  return s;
+}
+// after the environment's lights_fragment_maps: the baked diffuse light replaces the environment's diffuse term and
+// occludes its reflections (radiance, clearcoatRadiance)
+function bkFragMain(nl) {
+  let lay = '', vlay = '';
+  for (let i = 0; i < nl; i++) {
+    lay += `    rtBk += rtLayW[ ${i} ] * rtLmDec( texture2D( rtLayTex${i}, vRtLm ).rgb, rtLayK[ ${i} ] );
+`;
+    vlay += `    rtBk += rtLayW[ ${i} ] * rtVolAt( rtG, rtNn, rtN2, ${(i + 1).toFixed(1)} ).rgb;
+`;
+  }
+  return /* glsl */`
+#ifdef RT_BAKED
+  {
+    vec3 rtBk = vec3( 0.0 ); float rtSo = 1.0;
+    #ifdef RT_LM
+    rtBk = rtLmDec( texture2D( rtLmTex, vRtLm ).rgb, rtLmK );
+${lay}    rtSo = texture2D( rtAoTex, vRtLm ).r;
+    iblIrradiance = vec3( 0.0 );
+    #elif defined( RT_VOL )
+    vec3 rtNn = normalize( rtN ), rtN2 = rtNn * rtNn;
+    vec3 rtG = clamp( ( rtWPos + rtNn * rtVolBias - rtVolMin ) / rtVolSize, 0.0, 1.0 ) * ( rtVolDims - 1.0 ) + 0.5;
+    vec4 rtV = rtVolAt( rtG, rtNn, rtN2, 0.0 );
+    rtBk = rtV.rgb; rtSo = rtV.a;
+${vlay}    iblIrradiance = vec3( 0.0 );
+    #endif
+    reflectedLight.indirectDiffuse += material.diffuseColor * rtBk;
+    rtSo = mix( 1.0, rtSo, rtSoK );
+    radiance *= rtSo;
+    #if defined( RT_LM ) || defined( RT_VOL )
+    // the lights' diffuse light is in the bake; their highlights stay unoccluded (AO would kill the highlights deep in
+    // grooves and channels, which Cycles shows: the lights are visible from there)
+    reflectedLight.directDiffuse = vec3( 0.0 );
+    #endif
+    #ifdef USE_CLEARCOAT
+    clearcoatRadiance *= rtSo;
+    #endif
+  }
+#endif
+`;
+}
+
 // ------------------------------------------------------------------------------------------------ the player
 export async function createPlayer(opts) {
   const p = new RTPlayer(opts);
@@ -321,6 +429,9 @@ export class RTPlayer {
     this.frame = -1; this.drawn = null;
     this.stats = { renders: 0, ms: 0, calls: 0, tris: 0 };
     this.debug = !!opts.debug;
+    // frame pacing (_paceHold): fences of the frames the GPU has not finished yet
+    this._paceOn = opts.framePacing !== false && !(typeof window !== 'undefined' && window.RT_PACE === 0);
+    this._paceQ = [];
   }
 
   log(...a) { if (this.debug) console.log('[rt]', ...a); }
@@ -367,6 +478,15 @@ export class RTPlayer {
     const maxS = gl.getParameter(gl.MAX_SAMPLES) || 0, colS = fmtMax(gl.RGBA16F), depS = fmtMax(gl.DEPTH_COMPONENT24);
     this.maxSamples = Math.min(maxS, colS, depS, this.tier === 'high' ? 4 : 2);
     this.device = { MAX_SAMPLES: maxS, samplesRGBA16F: colS, samplesDEPTH24: depS, maxSamples: this.maxSamples };
+    // an integrated GPU (shared memory, few shader cores) starts at 1.5x density on the 'high' tier instead of 2x: the
+    // quality guard steps up when its frames are fast, but a slow start would stutter for the guard's first windows
+    try {
+      const e = gl.getExtension('WEBGL_debug_renderer_info');
+      this.device.renderer = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
+    } catch (e) { this.device.renderer = ''; }
+    this.igpu = /Intel|Radeon\(TM\) Graphics|Radeon Graphics|Radeon Vega|Vega \d+ Graphics|Mali|Adreno|PowerVR/i.test(this.device.renderer) &&
+      !/Arc\(TM\)|Iris\(R\) Xe MAX|NVIDIA|GeForce|RTX|Radeon RX|Radeon Pro/i.test(this.device.renderer);
+    this.device.igpu = this.igpu;
     // refraction as tinted transparency on every tier: three's transmission pass clears its buffer to white when the
     // clear alpha is < 1 (milky glass on a transparent canvas), skips transparent objects behind the glass and costs
     // one MSAA float mip-mapped target per camera
@@ -403,6 +523,7 @@ export class RTPlayer {
     // opt-in behaviour a bake asks for (exporter config 'features'): 'thinFilm' (Principled thin film -> iridescence),
     // 'normalByWeight' (a mixed BSDF's normal only where it has weight), 'lightMask' (light ray visibility + linking)
     this.feat = new Set(bakeJson.features || []);
+    this.baked = this.feat.has('baked');
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(glbBuf, this.base, res, rej))
       .catch((e) => { throw rtError('size', `scene.glb: ${(e && e.message) || e}`, { file: 'scene.glb' }); });
     if (bakeJson.glb_nodes !== undefined && (gltf.parser.json.nodes || []).length !== bakeJson.glb_nodes) {
@@ -422,11 +543,15 @@ export class RTPlayer {
     this.agxHi = this.feat.has('agxWide') ? AGX_HI + AGX_WIDE : AGX_HI;
     this._buildLut(lutBuf);
     this._buildComposite();
-    this._buildEnv();
+    // baked lighting: diffuse light from the bake; highlights from the shot's area lights (specular only, as before:
+    // Cycles' highlights of the studio softboxes on metal and glossy parts) with the world's own reflection environment
+    // (default, scene.js bakedSpec 'lights'), or everything from the shot's baked 360 deg capture (bakedSpec 'env')
+    this.bkLights = this.baked && (this.sceneHooks.bakedSpec || 'lights') === 'lights';
+    if (!this.baked || this.bkLights) this._buildEnv();
     this.shots = {};
     this.needDepth = Object.values(this.bake.shots).some((js) => js.camera && js.camera.dof && js.camera.dof.use);
     for (const [name] of this.bake.timeline) this.shots[name] = this._buildShot(name);
-    this._padLights();
+    if (!this.baked || this.bkLights) this._padLights();
     if (this.sceneHooks.init) await this.sceneHooks.init(this);
     // shader programs: the shots the reader's frame needs are compiled before init() returns, the others in the
     // background (nearest to the reader's frame first); render() draws only shots that are compiled (canRender(f)),
@@ -555,7 +680,7 @@ export class RTPlayer {
   async _compileShot(sh, bg = false) {
     if (sh.ready || this.disposed) return;
     const renderer = this.renderer;
-    await Promise.all([...(sh.pending || []), ...(this._texLoads || [])]);
+    await Promise.all([...(sh.pending || []), ...(this._texLoads || []), ...(this.baked ? [this._loadBaked(sh)] : [])]);
     if (this.disposed) return;
     this._compiling = sh.name;
     this._pose(sh, sh.range[0]);
@@ -591,6 +716,7 @@ export class RTPlayer {
     sh.shadowDirty = true;
     sh.ready = true;
     this.drawn = null;
+    if (bg) this._bkManage(this._hint());     // background compiles load every shot's images: keep within the budget
   }
 
   async _compileRest() {
@@ -749,6 +875,7 @@ void main() {
       }
     }
     sh.byName = new Map(js.objects.map((o, i) => [o.name, sh.objects[i]]));
+    if (this.baked) this._bakedShot(sh);
     // camera
     const cj = js.camera;
     const cam = new THREE.PerspectiveCamera(30, 4 / 3, cj.clip[0], cj.clip[1]);
@@ -772,6 +899,10 @@ void main() {
         const mn = m.material && m.material.name;
         m.geometry.userData.uvNames = m.userData.uvNames || (m.parent && m.parent.userData.uvNames) || ['UVMap'];
         m.material = this.material(sh, mn, m.geometry);
+        // baked lighting: an object with lightmap UVs reads the lightmap (its lit materials' 'lm' copies)
+        if (this.baked && ob.js.lit === 'lm' && this._lmAttr(m.geometry) && m.material.rt && m.material.rt.lit) {
+          m.material = this.materialVariant(sh, m.material, 'lm', { lm: true });
+        }
         m.frustumCulled = true;
       }
     }
@@ -799,8 +930,8 @@ void main() {
         if (!had) for (const T of Ts) { const b = m.material.rt.bind['OBJ|' + T.key]; if (b) sh.objBind.push({ T, arr: m.material.rt.uK.value, b }); }
       }
     }
-    // lights
-    for (let i = 0; i < js.objects.length; i++) {
+    // lights (baked lighting: none; the lights' energy tracks weight the light layers, _pose)
+    for (let i = 0; i < js.objects.length && (!this.baked || this.bkLights); i++) {
       const o = js.objects[i];
       if (o.type !== 'LIGHT') continue;
       const L = this._makeLight(o.light, sh);
@@ -809,12 +940,12 @@ void main() {
       L.obj.position.set(0, 0, 0);          // three's spot / sun lights start at DEFAULT_UP (0, 1, 0)
       sh.objects[i].node.add(L.obj);
       if (L.target) sh.objects[i].node.add(L.target);
-      sh.lights.push({ id: i, ...L, js: o.light });
+      sh.lights.push({ id: i, ...L, js: o.light, off: this._shotLightOff(sh, o.name) });
     }
-    this._makeCatchers(sh);
+    if (this.baked) this._makeBakedCatchers(sh); else this._makeCatchers(sh);
     // dynamic meshes (baked per sample) and point instancers
     for (const [nm, d] of Object.entries(js.dynamic || {})) this._makeDyn(sh, nm, d);
-    if (this.feat.has('lightMask')) this._linkVariants(sh);
+    if (this.feat.has('lightMask') && (!this.baked || this.bkLights)) this._linkVariants(sh);
     sh.pending = Object.entries(js.instancers || {}).map(([nm, d]) => this._makeInst(sh, nm, d));
     // value tracks -> material bindings
     sh.valBind = sh.valTracks.map((T) => ({ T, targets: [] }));
@@ -852,7 +983,7 @@ void main() {
         if (fe.noMerge) continue;
         if (!g.index || !g.attributes.position || !g.attributes.normal || g.morphAttributes.position) continue;
         const obj = !!(fe.objPos || fe.objNrm || fe.objLoc);        // object space -> baked per-vertex attributes
-        const sig = ['uv', 'uv1', '_generated', ...Object.keys(g.attributes).filter((k) => k.startsWith('_attr_')).sort()].filter((k) => g.attributes[k]).join(',');
+        const sig = ['uv', 'uv1', 'uv2', 'uv3', 'rtlm', '_generated', ...Object.keys(g.attributes).filter((k) => k.startsWith('_attr_')).sort()].filter((k) => g.attributes[k]).join(',');
         const key = `${root}|${M.uuid}|${sig}|${obj ? 'A' : ''}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}`;
         if (!groups.has(key)) groups.set(key, { M, obj, root, sig: sig ? sig.split(',') : [], cast: m.castShadow, recv: m.receiveShadow, parts: [] });
         groups.get(key).parts.push({ m, ob });
@@ -967,9 +1098,21 @@ void main() {
     sh.scene.add(l);
   }
 
+  // scene.js `lightsOff` ({shot: [Blender light names] | 'all'}, or (shot, light) => true): lights a shot does without
+  // (their diffuse light stays in the bake): 0 W in every frame (_pose; the highlight shaders skip dark lights), and
+  // dead for _padLights, so with padLights false / groups they are left out of the shot's programs
+  _shotLightOff(sh, name) {
+    const o = this.sceneHooks && this.sceneHooks.lightsOff;
+    if (!o) return false;
+    if (typeof o === 'function') return !!o(sh.name, name);
+    const v = o[sh.name];
+    return v === 'all' || (Array.isArray(v) && v.includes(name));
+  }
+
   // a light that never emits in this shot: its energy track (or constant energy) is 0 throughout, or it is hidden
   // throughout (vis track); lights are posed with lt.vis === 0 -> 0 W (_pose), so leaving it out changes nothing
   _deadLight(sh, L) {
+    if (L.off) return true;              // scene.js lightsOff (_shotLightOff)
     let eT = null, vT = null;
     for (const T of sh.tracks) if (T.o === L.id) { if (T.p === 'light_energy') eT = T; else if (T.p === 'vis') vT = T; }
     if (vT && vT.v.every((x) => !(x > 0.5))) return true;
@@ -1031,7 +1174,7 @@ void main() {
     const c = compileMaterial(key, js, sh.js.groups || {}, { uvNames, animated: new Set(sh.valTracks.map((t) => t.key)),
       thinFilm: this.feat.has('thinFilm'), normalByWeight: this.feat.has('normalByWeight') });
     if (c.features.warn.length && this.debug) console.warn('[rt] material', key, [...new Set(c.features.warn)].join(', '));
-    const M = this._makeMaterial(c, key);
+    const M = this._makeMaterial(c, key, { sh });
     sh.mats.set(key, M);
     if (sh.built) this._bindValues(sh);    // made after the shot was built (scene.js, instancers): bind it now
     return M;
@@ -1063,29 +1206,65 @@ void main() {
     // spread samples on the 'low' tier) -> rectQ = spread samples per side
     const so = this.sceneHooks || {};
     const filmF0 = lit && fe.film && so.filmBaseF0 > 0 ? +so.filmBaseF0 : 0;
-    const rectQ = lit && so.rectFast ? (this.tier === 'low' ? 2 : 4) : 0;
-    const flags = `${lit ? 'L' : 'U'}${transparent ? 'T' : 'O'}${fe.coat ? 'C' : ''}${fe.trans && this.useTransmission ? 'R' : ''}${opt.objAttr ? 'A' : ''}${fe.film ? 'I' : ''}${lmask ? 'M' : ''}${lit && this.feat.has('rectF90') ? 'F' : ''}${filmF0 ? 'f' + filmF0 : ''}${rectQ ? 'q' + rectQ : ''}`;
+    // baked lighting (highlights only): skip dark lights, one spread sample (scene.js bakedSpread: 1 | 2 | 4)
+    const bs = typeof window !== 'undefined' && window.RT_BAKED_SPREAD !== undefined ? +window.RT_BAKED_SPREAD : (so.bakedSpread !== undefined ? +so.bakedSpread : 1);
+    const bkNoSpread = lit && this.bkLights && this.baked && bs === 0;
+    const rectQ = lit && this.bkLights && this.baked ? (bs || 0) : (lit && so.rectFast ? (this.tier === 'low' ? 2 : 4) : 0);
+    // baked lighting: 'lm' (lightmap) or the shot's irradiance volume ('vol'; or the environment's diffuse light when
+    // the shot has no volume) instead of lights; the shot's own reflection environment
+    const bk = lit && this.baked && opt.sh ? opt.sh.bk : null;
+    const bkKind = bk ? (opt.lm && bk.lm ? 'lm' : (bk.vol ? 'vol' : 'env')) : '';
+    const bkN = bk ? (bkKind === 'lm' ? bk.nLm : bkKind === 'vol' ? bk.nVol : 0) : 0;
+    if (bk) {
+      defines.RT_BAKED = '';
+      if (bkKind === 'lm') defines.RT_LM = '';
+      if (bkKind === 'vol') defines.RT_VOL = '';
+      defines.RT_NLAYERS = String(bkN);
+    }
+    const flags = `${bk ? 'B' + bkKind + bkN : ''}${lit ? 'L' : 'U'}${transparent ? 'T' : 'O'}${fe.coat ? 'C' : ''}${fe.trans && this.useTransmission ? 'R' : ''}${opt.objAttr ? 'A' : ''}${fe.film ? 'I' : ''}${lmask ? 'M' : ''}${lit && this.feat.has('rectF90') ? 'F' : ''}${filmF0 ? 'f' + filmF0 : ''}${rectQ ? 'q' + rectQ : ''}`;
     let mat;
     if (lit) {
       mat = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide });
-      mat.envMap = this.envMap; mat.envMapIntensity = 1;
+      mat.envMap = bk && !this.bkLights ? bk.env.texture : this.envMap; mat.envMapIntensity = 1;
       if (fe.coat) mat.clearcoat = 1;
       if (fe.film) mat.iridescence = 1;           // bake feature 'thinFilm': three's thin-film iridescence (Belcour-Barla)
       if (fe.trans && this.useTransmission) { mat.transmission = 1; mat.thickness = 0; }
       mat.defines = { ...mat.defines, ...defines };
       mat.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, { uK, ...refs, ...shared, rtLightK }, lmask ? { rtAreaMask: lmask } : {});
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + RT_VERT_DECL + c.vdecl)
-          .replace('#include <fog_vertex>', '#include <fog_vertex>\n' + RT_VERT_MAIN + c.vmain);
-        let lfb = THREE.ShaderChunk.lights_fragment_begin.replace(RECT_LOOP_IN, rectQ ? rectLoop(true, rectQ) : RECT_LOOP_OUT);
+        const mskip = this._maskSkip(mat);
+        Object.assign(s.uniforms, { uK, ...refs, ...shared, rtLightK }, lmask ? { rtAreaMask: lmask } : {}, bk ? bk.uniforms(bkKind) : {});
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + RT_VERT_DECL + (bk ? BK_VERT_DECL : '') + c.vdecl)
+          .replace('#include <fog_vertex>', '#include <fog_vertex>\n' + RT_VERT_MAIN + (bk ? BK_VERT_MAIN : '') + c.vmain);
+        let lfb = THREE.ShaderChunk.lights_fragment_begin.replace(RECT_LOOP_IN, bkNoSpread ? RECT_LOOP_IN : (rectQ ? rectLoop(true, rectQ) : RECT_LOOP_OUT));
+        if (bkNoSpread) lfb = lfb.replace(RECT_CALL, 'if ( dot( rectAreaLight.color, vec3( 1.0 ) ) > 0.0 ) ' + RECT_CALL);
         if (rectQ) lfb = lfb.replace(RECT_CALL, 'if ( dot( rectAreaLight.color, vec3( 1.0 ) ) > 0.0 ) ' + RECT_CALL);     // scene.js rectFast
+        // scene.js maskSkip (M.rt.maskSkip): a light masked to 0 for this material is made dark at the top of its
+        // iteration, so the guard above skips its spread clip and LTC (only the highlight counts where the bake
+        // dropped the rect lights' diffuse)
+        if (mskip) {
+          if (!bkNoSpread && !rectQ) lfb = lfb.replace(RECT_CALL, 'if ( dot( rectAreaLight.color, vec3( 1.0 ) ) > 0.0 ) ' + RECT_CALL);
+          const live = bk && this.bkLights && bkKind !== 'env' ? 'rtAreaMask[ i ].y' : 'max( rtAreaMask[ i ].x, rtAreaMask[ i ].y )';
+          lfb = lfb.replace(RECT_LOOP_IN, `${RECT_LOOP_IN}\n\t\tif ( ${live} <= 0.0 ) rectAreaLight.color = vec3( 0.0 );`);
+        }
         if (lmask) lfb = lfb.replace(RECT_CALL, RECT_CALL_MASKED);
         if (fe.film) lfb = lfb.replace(RECT_CALL, RECT_CALL_FILM);
         if (filmF0) lfb = lfb.replace(IRID_EVAL, IRID_EVAL.replace('material.specularColor )', `max( material.specularColor, vec3( ${filmF0.toFixed(4)} ) ) )`));
+        // M.rt.lightsOff: the rect-light iterations of the lights it names are left out of this program (three unrolls
+        // the loop; RT_LOFF_<k> per left-out index k, resolved in _lightsOff as for the program key)
+        const loff = this._lightsOff(mat, opt.sh);
+        if (loff.length) {
+          const a = lfb.indexOf(RECT_LOOP_IN), e = lfb.indexOf('#pragma unroll_loop_end', a), b = lfb.lastIndexOf('}', e);
+          if (a >= 0 && e > a && b > a) lfb = lfb.slice(0, a) + '#ifndef RT_LOFF_UNROLLED_LOOP_INDEX\n\t\t' + lfb.slice(a, b) + '#endif\n\t' + lfb.slice(b);
+        }
         s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', `#include <common>\n${RT_VARY}\n#ifndef USE_TRANSMISSION\nuniform mat4 modelMatrix;\n#endif\nuniform float uRtEnvDiffuse; uniform vec2 rtViewport; uniform float rtLightK;\n#if NUM_RECT_AREA_LIGHTS > 0\nuniform vec2 rtAreaSpread[ NUM_RECT_AREA_LIGHTS ];\n${lmask ? 'uniform vec2 rtAreaMask[ NUM_RECT_AREA_LIGHTS ];\n' : ''}#endif\n${c.decl}\n${RT_GLSL_LIB}\n${RT_FRAG_GLOBALS}\n${c.fn}\n`)
+          .replace('#include <common>', `#include <common>\n${loff.map((k) => `#define RT_LOFF_${k}\n`).join('')}${RT_VARY}\n#ifndef USE_TRANSMISSION\nuniform mat4 modelMatrix;\n#endif\nuniform float uRtEnvDiffuse; uniform vec2 rtViewport; uniform float rtLightK;\n#if NUM_RECT_AREA_LIGHTS > 0\nuniform vec2 rtAreaSpread[ NUM_RECT_AREA_LIGHTS ];\n${lmask ? 'uniform vec2 rtAreaMask[ NUM_RECT_AREA_LIGHTS ];\n' : ''}#endif\n${bk ? bkFragDecl(bkKind === 'lm' ? bkN : 0) : ''}\n${c.decl}\n${RT_GLSL_LIB}\n${RT_FRAG_GLOBALS}\n${c.fn}\n`)
           .replace('#include <lights_fragment_begin>', lfb)
-          .replace('#include <lights_physical_pars_fragment>', this.feat.has('rectF90') ? THREE.ShaderChunk.lights_physical_pars_fragment.replace(LTC_FRESNEL, LTC_FRESNEL_F90) : '#include <lights_physical_pars_fragment>')
+          .replace('#include <lights_physical_pars_fragment>', (() => {
+            let c = THREE.ShaderChunk.lights_physical_pars_fragment;
+            if (this.feat.has('rectF90')) c = c.replace(LTC_FRESNEL, LTC_FRESNEL_F90);
+            if (bk && this.bkLights && bkKind !== 'env') c = c.replace(RECT_DIFFUSE, '');      // baked: highlights only
+            return c;
+          })())
           .replace('#include <emissivemap_fragment>', `${RT_FRAG_SETUP}
   rtN0 = normalize(inverseTransformDirection(normal, viewMatrix)); rtNg = rtN0;
   rtEval();
@@ -1109,7 +1288,7 @@ void main() {
   #ifdef USE_IRIDESCENCE
   material.iridescence = rtFilmW; material.iridescenceIOR = max(rtFilmIor, 1.0001); material.iridescenceThickness = rtFilm;
   #endif` : ''}`)
-          .replace('#include <lights_fragment_end>', 'iblIrradiance *= uRtEnvDiffuse;\nreflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;\n#include <lights_fragment_end>')
+          .replace('#include <lights_fragment_end>', (bk ? (bkKind === 'env' && !this.bkLights ? '' : 'iblIrradiance *= uRtEnvDiffuse;\n') + bkFragMain(bkN) : 'iblIrradiance *= uRtEnvDiffuse;\n') + 'reflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;\n#include <lights_fragment_end>')
           .replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment.replace('material.transmission = transmission;', 'material.transmission = clamp(rtTrans, 0.0, 1.0);').replace('material.thickness = thickness;', 'material.thickness = 0.0;'))
           .replace('#include <opaque_fragment>', `float rtA = clamp(1.0 - rtT - rtH, 0.0, 1.0);
   #ifdef USE_TRANSMISSION
@@ -1127,7 +1306,8 @@ void main() {
     }
     mat.name = name;
     mat.toneMapped = false;
-    mat.customProgramCacheKey = () => flags + '|' + c.key;
+    // (lit: maskSkip and the left-out lights are part of the program; nothing is added while neither is set)
+    mat.customProgramCacheKey = lit ? () => flags + (this._maskSkip(mat) ? 'k' : '') + this._lightsOff(mat, opt.sh).map((k) => 'o' + k).join('') + '|' + c.key : () => flags + '|' + c.key;
     if (transparent) {
       mat.transparent = true;
       mat.depthWrite = lit && !fe.glass && !fe.trans;
@@ -1145,18 +1325,21 @@ void main() {
       mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.ZeroFactor;
       mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.ZeroFactor;
     }
-    mat.rt = { ...c, uK, refIds: c.refs, refU: refs, transparent, lit, lightK: rtLightK, compiled: c, lmask, lmObj: null };
+    mat.rt = { ...c, uK, refIds: c.refs, refU: refs, transparent, lit, lightK: rtLightK, compiled: c, lmask, lmObj: null, lm: bkKind === 'lm', baked: bkKind };
     return mat;
   }
 
   // a private copy of a shot material (same program, own uniforms), e.g. to scale the direct light of some objects
   materialVariant(sh, mat, tag, opt = {}) {
-    const key = mat.name + '#' + tag;
+    const lm = opt.lm !== undefined ? !!opt.lm : !!(mat.rt && mat.rt.lm);
+    const key = mat.name + '#' + tag + (lm && tag !== 'lm' ? '#lm' : '');
     if (sh.mats.has(key)) return sh.mats.get(key);
-    const M = this._makeMaterial(mat.rt.compiled, mat.name, opt);
+    const M = this._makeMaterial(mat.rt.compiled, mat.name, { ...opt, lm, sh });
     M.rt.lightK.value = mat.rt.lightK.value;
     M.rt.lmObj = opt.lmObj !== undefined ? opt.lmObj : mat.rt.lmObj;      // light-linking receiver (feature lightMask)
     if (mat.rt.lightGain) M.rt.lightGain = mat.rt.lightGain;              // scene.js light gains follow the copy (merging)
+    if (mat.rt.lightsOff) M.rt.lightsOff = mat.rt.lightsOff;              // and the lights left out of it, its maskSkip
+    if (mat.rt.maskSkip !== undefined) M.rt.maskSkip = mat.rt.maskSkip;
     sh.mats.set(key, M);
     this._bindValues(sh);
     return M;
@@ -1179,6 +1362,26 @@ void main() {
       for (const m of ob.meshes) m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
       for (const D of sh.dyn) if (D.ob === ob) for (const r of D.runs) r.mats = r.mats.map(swap);
     }
+  }
+
+  // scene.js `maskSkip: true` (feature lightMask; per material M.rt.maskSkip = true / false overrides it, e.g. false
+  // for a copy whose shader lifts the mask per fragment): a rect light whose mask (_lightGain) is 0 for the material
+  // is not evaluated for it at all (made dark at the top of its iteration: no spread clip, no LTC)
+  _maskSkip(M) {
+    if (!M.rt || !M.rt.lmask) return false;
+    return M.rt.maskSkip !== undefined ? !!M.rt.maskSkip : !!(this.sceneHooks && this.sceneHooks.maskSkip);
+  }
+
+  // M.rt.lightsOff (set by scene.js, e.g. in setupShot; 'all' or Blender light names; copies made from M keep it): the
+  // rect lights whose iterations this material's program leaves out (compile time), as indices in three's rect-light
+  // order of the shot (pre-order of the visible graph, as _pose), sorted; [] when none. Part of the program key.
+  _lightsOff(M, sh) {
+    const off = M.rt && M.rt.lightsOff;
+    if (!off || !sh) return [];
+    const all = off === 'all', has = all ? null : new Set(off), out = [];
+    let k = 0;
+    sh.scene.traverseVisible((o) => { if (o.isRectAreaLight) { if (all || has.has(o.userData.rtName)) out.push(k); k++; } });
+    return out;
   }
 
   // (diffuse, specular) gain of a rect light for a material (feature lightMask): ray visibility x linking
@@ -1376,6 +1579,305 @@ void main() {
     });
   }
 
+  // ---------------------------------------------------------------------------------------------- baked lighting
+  // the geometry's lightmap UVs ('rtLM' in the GLB's UV names) as the attribute 'rtlm'; false when it has none
+  _lmAttr(g) {
+    if (!g || !g.attributes) return false;
+    if (g.attributes.rtlm) return true;
+    const names = g.userData.uvNames || [];
+    const i = names.indexOf('rtLM');
+    if (i < 0) return false;
+    const a = g.attributes[i === 0 ? 'uv' : 'uv' + i];
+    if (!a) return false;
+    g.setAttribute('rtlm', a);
+    return true;
+  }
+
+  // per shot: the uniforms every baked material of the shot shares (textures arrive in _loadBaked), the light-layer
+  // table, the irradiance volume (3D textures from bake.bin), and the reflection environment (a PMREM target that
+  // _loadBaked renders the shot's capture into; made now so the materials compile against its real size)
+  _bakedShot(sh) {
+    const L = sh.js.light || {};
+    const black = this._black || (this._black = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })());
+    const lay = (L.layers || []).map((ly) => {
+      const ob = sh.byName.get(ly.lights[0]);
+      return { ob, emax: Math.max(ly.emax || 1, 1e-9), k: ly.k, file: ly.file };
+    });
+    const bk = {
+      lm: !!L.lm, nLm: L.lm ? lay.length : 0, layers: lay,
+      lmTex: { value: black }, aoTex: { value: black }, lmK: { value: L.lm ? L.lm.k : 1 }, soK: { value: 1 },
+      layTex: lay.map(() => ({ value: black })), layK: { value: lay.map((x) => x.k) }, layW: { value: lay.map(() => 0) },
+      vol: null, nVol: 0, catchers: {},
+    };
+    if (L.vol) {
+      const V = L.vol, [nx, ny, nz] = V.dims, S = 1 + (V.layers || 0), np = nx * ny * nz;
+      const d = typed(this.bin, V.data), ao = typed(this.bin, V.ao);     // half floats (u16 view below)
+      const d16 = new Uint16Array(d.buffer, d.byteOffset, d.length), ao16 = new Uint16Array(ao.buffer, ao.byteOffset, ao.length);
+      const tex = [];
+      for (let fc = 0; fc < 6; fc++) {
+        const a = new Uint16Array(nx * ny * nz * S * 4);
+        for (let s = 0; s < S; s++) {
+          for (let p = 0; p < np; p++) {
+            const src = ((s * np + p) * 6 + fc) * 3, dst = (s * np + p) * 4;
+            a[dst] = d16[src]; a[dst + 1] = d16[src + 1]; a[dst + 2] = d16[src + 2]; a[dst + 3] = ao16[p];
+          }
+        }
+        const t = new THREE.Data3DTexture(a, nx, ny, nz * S);
+        t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType;
+        t.minFilter = t.magFilter = THREE.LinearFilter;
+        t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping;
+        t.unpackAlignment = 1; t.needsUpdate = true;
+        tex.push({ value: t });
+      }
+      bk.vol = { tex, min: { value: new THREE.Vector3(...V.min) }, size: { value: new THREE.Vector3(V.max[0] - V.min[0], V.max[1] - V.min[1], V.max[2] - V.min[2]) },
+        dims: { value: new THREE.Vector3(nx, ny, nz) }, slabs: { value: S } };
+      // scene.js option `volBias` (amc; number or {shot: number}, probe spacings; default 0 = off): the volume is
+      // sampled that far off the surface along its normal, so a surface between two probe layers (a tape on a chuck)
+      // reads the probes on its open side, not the dark ones behind it
+      const vb = (this.sceneHooks || {}).volBias, vbs = +(vb && typeof vb === 'object' ? vb[sh.name] || 0 : vb || 0);
+      bk.vol.bias = { value: bk.vol.size.value.clone().divide(new THREE.Vector3(Math.max(1, nx - 1), Math.max(1, ny - 1), Math.max(1, nz - 1))).multiplyScalar(vbs) };
+      bk.nVol = V.layers || 0;
+      if (bk.nVol !== lay.length) bk.nVol = Math.min(bk.nVol, lay.length);
+    }
+    bk.uniforms = (kind) => {
+      const u = { rtSoK: bk.soK, rtLayW: bk.layW };
+      if (kind === 'lm') {
+        Object.assign(u, { rtLmTex: bk.lmTex, rtAoTex: bk.aoTex, rtLmK: bk.lmK, rtLayK: bk.layK });
+        bk.layTex.forEach((t, i) => { u['rtLayTex' + i] = t; });
+      } else if (kind === 'vol') {
+        const n = ['rtVolXp', 'rtVolXm', 'rtVolYp', 'rtVolYm', 'rtVolZp', 'rtVolZm'];
+        n.forEach((k, i) => { u[k] = bk.vol.tex[i]; });
+        Object.assign(u, { rtVolMin: bk.vol.min, rtVolSize: bk.vol.size, rtVolDims: bk.vol.dims, rtVolSlabs: bk.vol.slabs, rtVolBias: bk.vol.bias });
+      }
+      return u;
+    };
+    // the reflection environment ('env' mode): PMREM of a black placeholder of the capture's size, overwritten by
+    // _loadBaked ('lights' mode: the world's environment, this.envMap)
+    if (this.bkLights) { sh.bk = bk; return; }
+    const E = L.env || { w: 256, h: 128 };
+    const ph = new THREE.DataTexture(new Uint16Array(E.w * E.h * 4), E.w, E.h, THREE.RGBAFormat, THREE.HalfFloatType);
+    ph.mapping = THREE.EquirectangularReflectionMapping; ph.needsUpdate = true;
+    this._pmrem = this._pmrem || new THREE.PMREMGenerator(this.renderer);
+    bk.env = this._pmrem.fromEquirectangular(ph);
+    ph.dispose();
+    sh.bk = bk;
+  }
+
+  // a baked image of this page (rt/lm/...) as a texture: decoded off the main thread, no colour management, no
+  // premultiplication (the files are RGB, but some browsers premultiply anyway when asked to), rows top first
+  async _bkTexture(file, mips = true, size = 0) {
+    const url = this.base + file;
+    const r = await fetch(url, { priority: 'low' }).catch((e) => { throw rtError('download', `${fileName(url)}: ${(e && e.message) || e}`, { file: fileName(url), status: 0 }); });
+    if (!r.ok) throw rtError('download', `${fileName(url)} HTTP ${r.status}`, { file: fileName(url), status: r.status });
+    const blob = await r.blob();
+    let bmp;
+    // size: decode at this width / height (the 'low' tier's AO, layers and catcher shadows at half size); browsers
+    // without the resize options decode at full size
+    const opt = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+    if (size > 0) Object.assign(opt, { resizeWidth: size, resizeHeight: size, resizeQuality: 'medium' });
+    try { bmp = await createImageBitmap(blob, opt); } catch (e) { throw rtError('size', `${fileName(url)}: ${(e && e.message) || e}`, { file: fileName(url) }); }
+    const T = new THREE.Texture(bmp);
+    T.flipY = false; T.colorSpace = THREE.NoColorSpace;
+    T.wrapS = T.wrapT = THREE.ClampToEdgeWrapping;
+    T.magFilter = THREE.LinearFilter;
+    T.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+    T.generateMipmaps = mips;
+    T.anisotropy = mips ? Math.min(4, this.renderer.capabilities.getMaxAnisotropy()) : 1;
+    T.needsUpdate = true;
+    return T;
+  }
+
+  // the shot's baked images (once): lightmap (half size on the 'low' tier), AO, layers, catcher shadows, and the
+  // environment capture decoded on the GPU (log encoding, rt_light.capture_env) and filtered into the shot's PMREM
+  _loadBaked(sh) {
+    if (sh.bkLoad) return sh.bkLoad;
+    const L = sh.js.light || {}, bk = sh.bk;
+    const jobs = [];
+    // generation: a shot released (_unloadBaked) while its images were still loading drops the late arrivals
+    const gen = sh.bkGen = (sh.bkGen || 0) + 1;
+    sh.bkBytes = 0;
+    // each decoded image is uploaded (initTexture: texImage2D + mipmaps) in its own idle slot (_idleUpload), never
+    // inside a frame the page is drawing, and only then becomes the shot's uniform
+    const up = (U, lodTop = 0) => (T) => this._idleUpload(() => {
+      if (sh.bkGen !== gen || this.disposed) { T.dispose(); return; }
+      try { this.renderer.initTexture(T); } catch (e) { /* uploaded at the first draw */ }
+      // (catcher shadows: no mip coarser than lodTop px, see _makeBakedCatchers)
+      if (lodTop) this._maxLod(T, Math.max(0, Math.log2(Math.max(T.image.width, T.image.height) / lodTop)));
+      sh.bkBytes += T.image.width * T.image.height * 4 * (T.generateMipmaps ? 1.34 : 1);
+      U.value = T;
+    });
+    if (L.lm) {
+      jobs.push(this._bkTexture(this.tier === 'low' && L.lm.mfile ? L.lm.mfile : L.lm.file).then(up(bk.lmTex)));
+      const half = this.tier === 'low' ? Math.max(64, (L.lm.size || 2048) / 4) : 0;     // AO / layers are lightmap / 2
+      if (L.ao) jobs.push(this._bkTexture(L.ao.file, true, half).then(up(bk.aoTex)));
+      bk.layers.forEach((ly, i) => { jobs.push(this._bkTexture(ly.file, true, half).then(up(bk.layTex[i]))); });
+    }
+    for (const [name, c] of Object.entries(L.catchers || {})) {
+      const U = bk.catchers[name];
+      if (U) jobs.push(this._bkTexture(c.file, true, this.tier === 'low' ? 512 : 0).then(up(U, 32)));
+    }
+    // the reflection environment (a 64 px PMREM) is made once and kept, also when the images are released
+    if (L.env && !sh.bkEnv && !this.bkLights) {
+      sh.bkEnv = true;
+      jobs.push(this._bkTexture(L.env.file, false).then((T) => {
+        const E = L.env, R = this.renderer;
+        const rt = new THREE.WebGLRenderTarget(E.w, E.h, { type: THREE.HalfFloatType, depthBuffer: false });
+        // one decode program for every shot (kept: disposing a program while another shot's parallel compile polls
+        // the driver gives 'Program object expected' warnings)
+        const D = this._envDecode || (this._envDecode = (() => {
+          const m = new THREE.ShaderMaterial({
+            uniforms: { t: { value: null }, lo: { value: 0 }, span: { value: 1 } },
+            vertexShader: 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+            fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform float lo, span;
+              void main() { vec3 e = texture2D(t, vUv).rgb; gl_FragColor = vec4(max(exp2(e * span + lo) - exp2(lo), vec3(0.0)), 1.0); }`,
+            depthTest: false, depthWrite: false,
+          });
+          const q = new THREE.Mesh(this.compMesh.geometry, m); q.frustumCulled = false;
+          const sc = new THREE.Scene(); sc.add(q);
+          return { m, sc };
+        })());
+        D.m.uniforms.t.value = T; D.m.uniforms.lo.value = E.lo; D.m.uniforms.span.value = E.hi - E.lo;
+        const prev = R.getRenderTarget();
+        R.setRenderTarget(rt); R.clear(); R.render(D.sc, this.compCam); R.setRenderTarget(prev);
+        D.m.uniforms.t.value = null;
+        rt.texture.mapping = THREE.EquirectangularReflectionMapping;
+        this._pmrem.fromEquirectangular(rt.texture, bk.env);
+        rt.dispose(); T.dispose();
+      }));
+    }
+    sh.bkLoad = Promise.all(jobs).then(() => { if (sh.bkGen === gen) { sh.bkLoaded = true; this.drawn = null; } });
+    return sh.bkLoad;
+  }
+
+  // one GPU upload per idle period (requestIdleCallback, at most 300 ms late; setTimeout where it is missing): the
+  // baked images of a shot arrive while the reader scrolls (prefetch of the next shot, the texture budget's reloads),
+  // and a 2048 px lightmap's texImage2D + mipmaps inside a scroll frame's task delayed that frame. Resolves when fn ran.
+  // Before init() has finished (nothing drawn yet; the reader waits for the first frame) fn runs at once.
+  _idleUpload(fn) {
+    return new Promise((res) => {
+      const job = () => { try { fn(); } catch (e) { /* the black placeholder stays */ } res(); };
+      if (this.initMs === undefined) { job(); return; }
+      (this._upQ = this._upQ || []).push(job);
+      if (this._upJob) return;
+      const idle = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 300 }) : (f) => setTimeout(f, 0);
+      const pump = () => {
+        const job = this._upQ.shift();
+        if (job) job();
+        this._upJob = this._upQ.length ? idle(pump) : null;
+      };
+      this._upJob = idle(pump);
+    });
+  }
+
+  // a texture's TEXTURE_MAX_LOD (three sets no LOD range; bound through three's state so its binding cache stays right)
+  _maxLod(T, lod) {
+    const p = this.renderer.properties.get(T), gl = this.renderer.getContext();
+    if (!p || !p.__webglTexture) return false;
+    this.renderer.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture);
+    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, lod);
+    return true;
+  }
+
+  // Texture budget: the lightmaps of every shot together can be a few hundred MB of GPU memory (a 2048 px atlas with
+  // mipmaps is 22 MB). Shots far from the reader give their images back (_unloadBaked) when the loaded total is over
+  // the budget (desktop 384 MB, 'low' tier 128 MB; createPlayer option bakedBudget, bytes); the shots next to the
+  // reader's are fetched ahead (from the HTTP cache after the first time). A shot whose images are not back yet is
+  // drawn from the page's image sequence for those frames (canRender false), as a shot still compiling is.
+  _unloadBaked(sh) {
+    const bk = sh.bk;
+    if (!bk) return;
+    sh.bkGen = (sh.bkGen || 0) + 1;
+    for (const U of [bk.lmTex, bk.aoTex, ...bk.layTex, ...Object.values(bk.catchers)]) {
+      if (U.value && U.value !== this._black) U.value.dispose();
+      U.value = this._black;
+    }
+    sh.bkLoad = null; sh.bkLoaded = false; sh.bkBytes = 0;
+  }
+
+  _bkManage(f) {
+    if (!this.baked || this.disposed) return;
+    const names = this.bake.timeline.map((t) => t[0]);
+    const cur = this.plan(f).map(([n]) => names.indexOf(n)).filter((i) => i >= 0);
+    if (!cur.length) return;
+    const lo = Math.min(...cur), hi = Math.max(...cur);
+    for (const i of [lo - 1, hi + 1]) {        // ahead and behind the reader (compiled shots only; the others load in _compileShot)
+      const sh = this.shots[names[i]];
+      if (sh && sh.ready && !sh.bkLoad) this._loadBaked(sh).catch(() => { /* drawn from images; retried later */ });
+    }
+    const budget = this.opts.bakedBudget || (this.tier === 'low' ? 128e6 : 384e6);
+    let total = 0;
+    const held = [];
+    names.forEach((n, i) => { const sh = this.shots[n]; if (sh && sh.bkLoaded) { total += sh.bkBytes || 0; held.push([i, sh]); } });
+    if (total <= budget) return;
+    const mid = (lo + hi) / 2;
+    held.sort((a, b) => Math.abs(b[0] - mid) - Math.abs(a[0] - mid));     // farthest first
+    for (const [i, sh] of held) {
+      if (total <= budget) break;
+      if (i >= lo - 1 && i <= hi + 1) continue;
+      total -= sh.bkBytes || 0;
+      this._unloadBaked(sh);
+    }
+  }
+
+  // the shadow-catcher floor with its baked shadow (Cycles' catcher: 1 - lit with the objects / lit without them):
+  // black at that opacity, premultiplied over the shot (scene.js may fade it: sh.catcher.opacity.value); with bake
+  // feature 'catcherMask' the catcher's own graph's coverage scales it too (as before)
+  _makeBakedCatchers(sh) {
+    const cat = sh.objects.filter((o) => o.js && o.js.catcher);
+    const C = (sh.js.light && sh.js.light.catchers) || {};
+    for (const c of cat) {
+      const info = C[c.js.name];
+      for (const m of c.meshes) if (m.geometry) m.geometry.userData.uvNames = m.geometry.userData.uvNames || m.userData.uvNames || (m.parent && m.parent.userData.uvNames) || [];
+      const ok = info && c.meshes.length && c.meshes.every((m) => this._lmAttr(m.geometry));
+      if (!ok) { for (const m of c.meshes) m.parent && m.parent.remove(m); c.meshes = []; continue; }
+      const tex = sh.bk.catchers[c.js.name] = { value: this._black };
+      const opacity = { value: 1 };
+      // the texture covers the casters' footprint only (UV 0..1; the floor's UVs reach outside it). Outside it: no
+      // shadow (clamp-to-edge read the border texel of whatever mip a far, grazing floor selected; the coarsest mips
+      // average the whole shadow: a grey band toward the horizon). Inside it the mips stop at 32 px (TEXTURE_MAX_LOD,
+      // _loadBaked), where a border texel still lies in the faded outer 15 %, so the edge stays 0 at every distance.
+      // The mask is a step on the interpolated UV, outside the sample (no derivative / mip effect at the edge).
+      // scene.js `catcherGamma` (number or {shot: number}; default 1): the shadow drawn as s ^ gamma
+      const cgo = (this.sceneHooks || {}).catcherGamma, cg = +(cgo && typeof cgo === 'object' ? cgo[sh.name] || 1 : cgo || 1);
+      const gam = cg > 0 && cg !== 1 ? cg.toFixed(4) : '';
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { rtShadowTex: tex, rtCatchOp: opacity },
+        vertexShader: `#include <common>
+attribute vec2 rtlm;
+varying vec2 vRtLm;
+void main() {
+  #include <beginnormal_vertex>
+  #include <begin_vertex>
+  #include <project_vertex>
+  #include <fog_vertex>
+  vRtLm = rtlm;
+}`,
+        fragmentShader: `#include <common>
+varying vec2 vRtLm;
+uniform sampler2D rtShadowTex;
+uniform float rtCatchOp;
+void main() {
+  vec2 rtIn = step( vec2( 0.0 ), vRtLm ) * step( vRtLm, vec2( 1.0 ) );
+  float rtSh = texture2D( rtShadowTex, vRtLm ).r;${gam ? `
+  rtSh = pow( max( rtSh, 0.0 ), ${gam} );` : ''}
+  rtSh *= rtIn.x * rtIn.y * rtCatchOp;
+  gl_FragColor = vec4( 0.0, 0.0, 0.0, rtSh RT_COVER );
+}`,
+        transparent: true, depthWrite: false,
+      });
+      mat.blending = THREE.CustomBlending; mat.blendEquation = THREE.AddEquation;
+      mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+      mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+      mat.toneMapped = false;
+      const cm = this._catcherMask(sh, c, mat);
+      mat.fragmentShader = mat.fragmentShader.replace('RT_COVER', cm ? '* clamp( rtCover, 0.0, 1.0 )' : '');
+      mat.onBeforeCompile = (sd) => { if (cm) cm.inject(sd); };
+      mat.customProgramCacheKey = cm ? () => `rt-bk-catcher${gam}|` + cm.c.key : () => `rt-bk-catcher${gam}`;
+      for (const m of c.meshes) { m.material = mat; m.renderOrder = -1; m.visible = true; m.castShadow = false; m.receiveShadow = false; }
+      sh.catcher = { spot: null, maxA: 1, mat, opacity };
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------- posing
   _pose(sh, f) {
     const js = sh.js;
@@ -1398,6 +1900,19 @@ void main() {
         default: (ob.lt = ob.lt || {})[T.p] = v[0];
       }
     }
+    // baked lighting: each light layer's weight = its lights' energy now / at the bake (0 while hidden)
+    if (sh.bk) {
+      for (let i = 0; i < sh.bk.layers.length; i++) {
+        const Ly = sh.bk.layers[i];
+        let w = 0;
+        if (Ly.ob) {
+          const lt = Ly.ob.lt || {};
+          const e = lt.light_energy !== undefined ? lt.light_energy : (Ly.ob.js && Ly.ob.js.light ? Ly.ob.js.light.energy : 0);
+          w = lt.vis === 0 ? 0 : Math.max(0, e) / Ly.emax;
+        }
+        sh.bk.layW.value[i] = w;
+      }
+    }
     // lights
     for (const L of sh.lights) {
       const ob = sh.objects[L.id];
@@ -1406,7 +1921,7 @@ void main() {
       const c = lt.light_r !== undefined ? [lt.light_r, lt.light_g, lt.light_b] : null;
       const s = lt.light_spot_size;
       // lights stay in the scene graph even at 0 W: toggling .visible changes the light count and recompiles programs
-      L.update(lt.vis === 0 ? 0 : e, c, s);
+      L.update(lt.vis === 0 || L.off ? 0 : e, c, s);
     }
     // camera: Blender horizontal sensor fit -> three vertical fov for the 4:3 frame
     const lens = sh.lens !== undefined ? sh.lens : sh.camJs.lens;
@@ -1436,7 +1951,7 @@ void main() {
     sh.scene.updateMatrixWorld(true);
     // area-light spread, in three's rect-light order (pre-order traversal of the visible graph; rect lights never
     // cast shadows, so three's stable shadow-first sort keeps that order); padded to the program's light count
-    if (this._shared) {
+    if (this._shared && (!this.baked || this.bkLights)) {
       const sp = sh.areaSpread || (sh.areaSpread = []);
       sp.length = 0;
       sh.scene.traverseVisible((o) => { if (o.isRectAreaLight) sp.push(o.userData.rtSpread || NO_SPREAD); });
@@ -1599,7 +2114,15 @@ void main() {
 
   // can every shot that frame f needs be drawn yet (shots are compiled in the background, nearest first)?
   canRender(f) {
-    const ok = !this.disposed && this.plan(f).every(([n]) => this.shots[n] && this.shots[n].ready);
+    let ok = !this.disposed && this.plan(f).every(([n]) => this.shots[n] && this.shots[n].ready);
+    if (ok && this.baked) {
+      // baked images released by the texture budget: fetch them again, the images draw this frame meanwhile
+      for (const [n] of this.plan(f)) {
+        const sh = this.shots[n];
+        if (!sh.bkLoaded) { ok = false; if (!sh.bkLoad) this._loadBaked(sh).catch(() => { /* retried on the next frame */ }); }
+      }
+      this._bkManage(f);
+    }
     if (!ok && this._q) this._q.prevDrew = false;     // the page draws this frame from its images: not consecutive
     return ok;
   }
@@ -1625,10 +2148,25 @@ void main() {
     this.box = { x: Math.round((cw - bw) / 2), y: Math.round((ch - bh) / 2), w: bw, h: bh };
     for (const k of ['rtA', 'rtB']) { if (this[k]) this[k].dispose(); this[k] = null; }
     this.samples = L.s;
-    this.rtA = this._target();                 // rtB (second shot of a dissolve) is made on the first dissolve frame
+    this.rtA = this._target();                 // rtB (second shot of a dissolve): in an idle moment, or the first dissolve frame
+    this._idleTargetB();
     if (this._shared) this._shared.rtViewport.value.set(bw, bh);
     this.drawn = null;
     return true;
+  }
+
+  // the dissolve's second target, allocated (initRenderTarget: MSAA float colour + depth) when the page is quiet, not
+  // inside the first dissolve frame of a scroll; a resize drops it and makes it again
+  _idleTargetB() {
+    if (this._rtBJob || typeof requestIdleCallback !== 'function') return;
+    const go = () => {
+      this._rtBJob = null;
+      if (this.disposed || this.rtB || !this.box) return;
+      if (this._busyFor() > 0) { this._rtBJob = setTimeout(() => { this._rtBJob = null; this._idleTargetB(); }, 500); return; }
+      this.rtB = this._target();
+      try { this.renderer.initRenderTarget(this.rtB); } catch (e) { /* allocated at its first use */ }
+    };
+    this._rtBJob = requestIdleCallback(go, { timeout: 3000 });
   }
 
   _target() {
@@ -1696,10 +2234,15 @@ void main() {
   // A forced render (force = true: tests, captures) is never measured by the quality guard; neither is a second call
   // within one animation frame. When the guard hands over to the image sequence, render() throws an Error with
   // `rtPerf: true` and rtInfo stage 'slow' (the page's catch gives up and says why, as for any render error); the first
-  // draw of a shot that leaves a GL error throws rtInfo stage 'gl-error'.
+  // draw of a shot that leaves a GL error throws rtInfo stage 'gl-error' (from a later render() call, _glCheckRun).
+  // A frame the GPU cannot take yet (frame pacing, _paceHold) is not drawn: false, the canvas keeps the last frame.
   render(f, force = false, fade = null) {
     if (this.disposed) return false;
     if (this.shaderError) throw this.shaderError;
+    // the GL error check after a shot's first draw (_glCheckSoon) runs here in a forced render or once the page is quiet
+    if (this._glCheck && (force || this._busyFor() <= 0)) this._glCheckRun();
+    if (this._glErr) { const e = this._glErr; this._glErr = null; throw e; }
+    if (!force && this._paceOn && this._paceHold()) return false;     // (not a frame for the quality guard either)
     const q = this._q, meas = !force && !!q && q.mode !== 'off';
     let ft = 0, begin = 0;
     if (meas) {
@@ -1729,7 +2272,7 @@ void main() {
     const key = `${f.toFixed(4)}|${fx.toFixed(4)}|${fy.toFixed(4)}|${this.sizeKey}`;
     if (!force && key === this.drawn) return false;
     const plan = this.plan(f);
-    if (!plan.every(([n]) => this.shots[n].ready)) return false;
+    if (!plan.every(([n]) => this.shots[n].ready && (!this.baked || this.shots[n].bkLoaded))) return false;
     const t0 = performance.now();
     const R = this.renderer, gl = R.getContext();
     R.info.reset();
@@ -1751,14 +2294,10 @@ void main() {
       R.setClearColor(0x000000, 0);
       R.clear(true, true, true);
       R.render(sh.scene, sh.camera);
-      // one gl.getError() after the first draw of each shot (a GPU sync, so only once per shot): a GL error here
-      // (an incomplete multisampled target, out of memory, a driver fault) would draw black or garbage silently
-      if (first) {
-        const err = gl.getError();
-        if (err !== gl.NO_ERROR && err !== gl.CONTEXT_LOST_WEBGL) {
-          throw rtError('gl-error', `0x${err.toString(16)} ${GL_ERRORS[err] || ''} after the first draw of shot ${name}`.trim(), { code: err, shot: name });
-        }
-      }
+      // one gl.getError() after the first draw of each shot (a GPU sync, so only once per shot, and deferred to a quiet
+      // moment: render()): a GL error here (an incomplete multisampled target, out of memory, a driver fault) would
+      // draw black or garbage silently; GL errors stay set until read
+      if (first && !this._glCheck) { this._glCheck = name; this._glCheckSoon(); }
       const tex = sh.dof && rt.depthTexture ? this._dof(sh, rt, k) : rt.texture;
       if (k === 0) { U.tA.value = tex; U.wA.value = w; U.eA.value = sh.exposure !== undefined ? sh.exposure : sh.js.exposure; }
       else { U.tB.value = tex; U.wB.value = w; U.eB.value = sh.exposure !== undefined ? sh.exposure : sh.js.exposure; }
@@ -1775,12 +2314,60 @@ void main() {
     R.render(this.compScene, this.compCam);
     R.setViewport(0, 0, R.domElement.width, R.domElement.height);
     if (tq) { gl.endQuery(this._tq.TIME_ELAPSED_EXT); this._fi.tq = { q: tq, gen: this._q.gen, ok: false, dis: plan.length > 1 }; this._tqPend.push(this._fi.tq); }
+    if (this._paceOn) { try { this._paceQ.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)); } catch (e) { this._paceOn = false; } }
     this.drawn = key;
     const dt = performance.now() - t0;
     this.stats.renders++; this.stats.ms += dt; this.stats.last = dt;
     this.stats.calls = R.info.render.calls; this.stats.tris = R.info.render.triangles;
     this.frame = f;
     return true;
+  }
+
+  // Frame pacing (createPlayer option framePacing: false, or window.RT_PACE = 0 for tests, turns it off): a frame is
+  // drawn only while at most one drawn frame is still unfinished on the GPU (a fence per drawn frame, polled without
+  // blocking). The page asks for a frame every animation frame (120 Hz on the test laptop); a shot or dissolve that
+  // costs the GPU 20-60 ms piled up several frames of GPU work, and the driver then blocked the GPU process for all of
+  // it at once: Chrome traces of the scroll-through on an integrated GPU showed 75-175 ms frames, the GPU process
+  // stalled in whichever command next waited on the GPU (kBufferSubData: 0.5-1.9 s per scroll-through), and the page's
+  // own frames (scroll, captions) stalled with it. Held frames keep the last drawn image, are not drawn later (the next
+  // one draws the reader's frame of that moment) and are not frames for the quality guard: the next drawn frame's
+  // interval covers them, so a GPU that cannot keep up is still seen as slow. Never held for more than 100 ms (a fence
+  // status that does not update).
+  _paceHold() {
+    const Q = this._paceQ, gl = this.renderer.getContext();
+    try {
+      while (Q.length && gl.getSyncParameter(Q[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(Q.shift());
+    } catch (e) { this._paceOn = false; return false; }
+    if (Q.length < 2) { this._paceAt = 0; return false; }
+    const now = performance.now();
+    if (!this._paceAt) this._paceAt = now;
+    if (now - this._paceAt < 100) return true;
+    gl.deleteSync(Q.shift()); this._paceAt = 0;
+    return false;
+  }
+
+  // The GL error check after a shot's first draw (_draw sets this._glCheck): gl.getError() waits until the GPU process
+  // has run every command sent so far (Chrome traces of the scroll-through on an integrated GPU: 8-10 per page, 63-96 ms
+  // of main thread in the first-draw frames, max 26-31 ms), so it runs once the page is quiet (no scroll, no drawn
+  // frame for 300 ms: a timer, or a render() call), or in a forced render; GL errors stay set until read. An error is
+  // thrown by the next render() (rtInfo stage 'gl-error').
+  _glCheckRun() {
+    const name = this._glCheck, gl = this.renderer.getContext(), err = gl.getError();
+    this._glCheck = null;
+    if (err !== gl.NO_ERROR && err !== gl.CONTEXT_LOST_WEBGL) {
+      this._glErr = rtError('gl-error', `0x${err.toString(16)} ${GL_ERRORS[err] || ''} after the first draw of shot ${name}`.trim(), { code: err, shot: name });
+    }
+  }
+
+  _glCheckSoon() {
+    if (this._glTimer) return;
+    const go = () => {
+      this._glTimer = null;
+      if (this.disposed || !this._glCheck) return;
+      if (this._busyFor() > 0) { this._glTimer = setTimeout(go, 400); return; }
+      this._glCheckRun();
+    };
+    this._glTimer = setTimeout(go, 400);
   }
 
   // ---------------------------------------------------------------------------------------------- adaptive quality
@@ -1853,7 +2440,7 @@ void main() {
   _qLadder() {
     const q = this._q, D = window.devicePixelRatio || 1, sc = this.opts.scale || 1;
     const old = q.levels && q.levels.length ? { levels: q.levels, step: q.start - q.level, block: q.block, fails: q.fails, dpr: q.dpr } : null;
-    const start = Math.min(D, this.tier === 'high' ? 2 : 1.5), top = Math.min(D, 2);
+    const start = Math.min(D, this.tier === 'high' && !this.igpu ? 2 : 1.5), top = Math.min(D, 2);
     const S = (d) => (d * sc >= 2 ? Math.min(this.maxSamples, 2) : this.maxSamples);       // the tier's MSAA rule
     const ds = [];
     for (const d of [...new Set([top, start, ...Q_DENSITY.filter((x) => x < top)])].sort((a, b) => b - a)) {
@@ -1877,7 +2464,7 @@ void main() {
 
   _qLevel() {
     if (this._q) return this._q.levels[this._q.level];
-    const d = Math.min(window.devicePixelRatio || 1, this.tier === 'high' ? 2 : 1.5);
+    const d = Math.min(window.devicePixelRatio || 1, this.tier === 'high' && !this.igpu ? 2 : 1.5);
     return { d, s: d * (this.opts.scale || 1) >= 2 ? Math.min(this.maxSamples, 2) : this.maxSamples };
   }
 
@@ -2093,13 +2680,22 @@ void main() {
     if (this._onVis) { document.removeEventListener('visibilitychange', this._onVis); this._onVis = null; }
     try { if (this._tqPend) for (const p of this._tqPend) this.renderer.getContext().deleteQuery(p.q); } catch (e) { /* context gone */ }
     try { if (this._q && this._q.fence) { this.renderer.getContext().deleteSync(this._q.fence); this._q.fence = null; } } catch (e) { /* context gone */ }
-    this._tqPend = [];
+    try { for (const s of this._paceQ || []) this.renderer.getContext().deleteSync(s); } catch (e) { /* context gone */ }
+    this._tqPend = []; this._paceQ = [];
     try {
       for (const k of ['rtA', 'rtB', '_warm', 'rtDof0', 'rtDof1']) { if (this[k]) this[k].dispose(); this[k] = null; }
       for (const sh of Object.values(this.shots || {})) {
         sh.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
         for (const [, m] of sh.mats) m.dispose();
+        const bk = sh.bk;
+        if (bk) {
+          if (bk.env) bk.env.dispose();
+          for (const u of [bk.lmTex, bk.aoTex, ...bk.layTex, ...Object.values(bk.catchers)]) if (u.value && u.value !== this._black) u.value.dispose();
+          if (bk.vol) for (const u of bk.vol.tex) u.value.dispose();
+        }
       }
+      if (this._pmrem) this._pmrem.dispose();
+      if (this._envDecode) this._envDecode.m.dispose();
       if (this.envMap) this.envMap.dispose();
       if (this.lut) this.lut.dispose();
       const gl = this.renderer.getContext();

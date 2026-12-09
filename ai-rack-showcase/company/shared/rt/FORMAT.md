@@ -26,9 +26,9 @@ LO -12.47393, HI 4.026069 (+ 2 for the wide table), u = 0 standing for black; va
 `Image.save_render` (AgX, look "AgX - Medium High Contrast", sRGB display).
 
 Page-specific extra files are read by that page's scene.js only: lincotech `rt/scene-data.json` (dissolve table,
-per-particle streak parameters, via filler / plasma constants; written by its export_rt.py) and
-`rt/line-shadow-{ext,cut}.png` (the line floor's Cycles shadow-catcher alpha, 320 x 240, first file row = -y;
-`export_rt.py --line-shadow`).
+per-particle streak parameters, via filler / plasma constants; written by its export_rt.py). (Its former
+`rt/line-shadow-{ext,cut}.png`, from `export_rt.py --line-shadow`, are no longer read: the baked catchers of feature
+`baked` draw the line floor's shadow.)
 
 `<page>/rt/file-bundle.js` and `company/shared/rt/file-bundle.js` (written by `blender-source/tools/make_file_bundle.py`;
 read only by the page patch, only when the page is opened from disk, see "file:// bundles" below).
@@ -89,10 +89,22 @@ glTF 2.0 binary, one glTF scene per shot (root node `SHOT_<name>`, extras `{shot
   Apart from `rt` these mirror `shots.<name>.objects` in bake.json, which is what the player reads.
 - Mesh extras: `uvNames` (Blender UV map names in TEXCOORD order; `_buildShot` -> `material()` -> the compiler's UV
   slots), `dq` (see below; `_buildShot`), `dyn` / `proto` markers (informational).
-- Material names = Blender material names (the graphs live in bake.json); one primitive per material slot.
+- Material names = Blender material names (the graphs live in bake.json); one primitive per material slot (with
+  exporter config `prim_u16`, see below, a mesh of >= 65536 vertices may hold several primitives per slot).
 - Byte-identical accessor data with the same `byteStride` and `target` is stored once: accessors (also of different
-  meshes and shots) share that bufferView (`GlbWriter.accessor`, `view_keys`). Nothing in the player writes into GLB
-  attribute arrays (dynamic data is copied first), so sharing is safe; keep it that way in scene.js.
+  meshes and shots) share that bufferView (`GlbWriter.accessor`, `view_keys`; quantized positions too with exporter
+  config `dedupe_pos`). Nothing in the player writes into GLB attribute arrays (dynamic data is copied first), so
+  sharing is safe; keep it that way in scene.js.
+- Download size options (exporter config, all off by default; measured savings and costs in the size report of the
+  round that added them): `dedupe_pos` (above); `lm_canon` (lightmapped meshes: the vertex order no longer depends on
+  the `rtLM` values, so linked duplicates and one model in several shots, unwrapped with the same seams, share
+  positions / normals / indices and differ only in their `rtLM` accessor; `mesh_arrays`); `json_f32` (the GLB's JSON
+  floats in their shortest float32 form); `prim_u16` (a mesh of >= 65536 vertices whose material groups each use
+  < 65536 vertices: one primitive per group with only its own vertices and 16-bit indices, the mesh's one `dq`;
+  `'split'`: a group still too big is also cut into runs of < 65536 vertices (triangles in Morton order of their
+  centres), i.e. several primitive meshes with the same material, so scene.js code that takes an object's
+  `meshes[0]` only must loop over `meshes`; `GlbWriter._u16_parts`, `_mesh_parts`). None changes what the player
+  draws (render-to-render difference 0 within run noise, `prim_u16: 'split'` with a scene.js that loops).
 - With exporter config `share_meshes` (lincotech, membrane), a mesh with identical content is written once and
   referenced by the nodes of every shot that has it (GLTFLoader clones the mesh per node and shares the geometry).
 - POSITION: `KHR_mesh_quantization` int16 normalised in the mesh's own box, accessor `min` / `max` are the RAW
@@ -200,6 +212,7 @@ SHOT (read in `_buildShot` unless noted):
 | `lightMask` | per lit material a `rtAreaMask[i]` (vec2) + define `RT_LMASK`: each rect light's diffuse / specular gain = the light's `visible_diffuse` / `visible_glossy` x its light linking for the material's object, x scene.js `M.rt.lightGain`; objects named in a light's linking get their own material copies; INCLUDE-only AREA lights not linked to a shadow catcher are real lights for their receivers | `_makeLight` (`userData.rtLink`), `_linkVariants`, `_lightGain`, `_makeMaterial`, `_pose` (fills the masks in three's rect order) | amc, lincotech, membrane |
 | `rectF90` | the rect-light LTC Fresnel uses `material.specularF90` (three hard-codes F90 = 1), so faded / transparent parts lose their grazing highlight with their weight (program flag `F`) | `_makeMaterial` (`LTC_FRESNEL_F90`) | amc |
 | `catcherMask` | a shadow catcher's own material graph (Holdout / Transparent BSDF / group node, e.g. a window or radial mask with animated `CTRL_` values) is compiled into its ShadowMaterial; coverage `1 - rtT - rtH` scales the shadow, as Cycles' holdout removes it; listed in `sh.mats` as `<material>#catcher` so its value tracks bind | `_catcherMask` (from `_makeCatchers`) | amc |
+| `baked` | lighting baked by Cycles (written when the exporter config has `light`; see "Baked lighting" below): lit materials read their DIFFUSE light from a lightmap or an irradiance volume; the shot's lights stay for the HIGHLIGHTS only (scene.js `bakedSpec`, default 'lights'); no shadow maps; shadow catchers draw a baked shadow | `init` (`this.baked`), `_bakedShot`, `_loadBaked`, `_makeMaterial` (`bkFragDecl`, `bkFragMain`), `_makeBakedCatchers`, `_pose` (layer weights) | gmt, amc, lincotech, membrane |
 | `agxWide` | the composite's AgX table is `agx-mhc-w.bin` (input up to HI + 2 stops: highlights reach display 255 as in Blender; the default table tops at 238), `this.agxHi = AGX_HI + AGX_WIDE` | `init` (LUT fetch), `_buildComposite` | membrane |
 
 ## Exporter config (`CONFIG` in `blender-source/<co>/blender/export_rt.py`, read by `rt_export.run`)
@@ -219,12 +232,130 @@ SHOT (read in `_buildShot` unless noted):
 | `dyn_uvs` | false | per-sample UVs of dynamic meshes whose materials read UVs (`suvs`, sample element 5) | amc |
 | `dyn_tol`, `dyn_tols {shot: tol}` | off | keep only the dynamic / same-instancer samples lerp needs (entry `t`; tolerance in scene units for positions / attrs / UVs, normals within 0.03) | amc, lincotech (0.0005) |
 | `tol_loc` | 1e-4 | location track tolerance floor | — |
+| `dedupe_pos`, `lm_canon`, `json_f32`, `prim_u16` | off | scene.glb size options (see "scene.glb": "Download size options") | — |
+| `light {...}` | off | Cycles light bake per shot (`blender-source/tools/rt_light.py`; feature `baked`); keys below | all |
+
+`light` keys (rt_light.bake_shot): `frames {shot: frame}` (bake frame: everything in place and lit as usual; default
+the shot's middle), `size` (lightmap atlas px, 2048) / `sizes {shot: px}`, `samples` (Cycles, 512), `still` (0.5: the
+fraction of the shot an object must stand at its bake-frame pose to be lightmapped; others are lit by the volume),
+`static` / `mover` / `no_lightmap {shot: [object names]}` (overrides; `mover` on an unlit object: it casts nothing in
+the bake, e.g. an emissive part that slides through the shot; `static` on an instancer: still lit by the volume, but it
+casts into the lightmap / catcher at its bake-frame pose even though its points move), `ao_dist` (number or `{shot: units}`; AO reach for
+the reflections' occlusion, default 8 % of the lightmapped subject's size), `env` (off: also write the 360 deg
+reflection capture, only read with scene.js `bakedSpec: 'env'`), `env_include {shot: [light names]}` (with `env`:
+animated lights captured into the reflections at their bake-frame energy; by default they are left out),
+`no_layer {shot: [light names]}` (animated lights kept in the base bake at their bake-frame state instead of a light
+layer, e.g. a catcher's INCLUDE-linked contact-shadow spot, whose layer would hold only bake noise), `k_pct` (number
+or `{shot: percentile}`, 50: the lit-texel percentile used as the lightmap's encoding scale k; higher where most of the
+atlas is unlit hidden faces, so the visible bright faces keep their precision), `layer_isolate` (off: each light layer
+is baked with only its own lights on, the other lights and the world off, minus one emission-only bake; the same light
+by linearity, but its noise follows the layer's own light, not the whole base lighting's), `vol_res` (20 probes on the longest axis), `vol_max` (6000 probes; both a number or `{shot: number}`, shots not named
+keep 20 / 6000), `diffuse_floor` (0.01: during the lightmap and
+layer bakes every lightmapped material gets this much white Diffuse mixed in, so faded / holdout / glass / metal
+surfaces still get their irradiance; the player multiplies it by the graph's own diffuse colour), `catcher_size`
+(1024), `catcher_margin` (2.0: the catcher texture covers the casters' footprint x this + 5 %), `catcher_cast {shot: [object
+names]}` (none: movers / procedural objects that still shadow the catcher, at their bake-frame pose, e.g. a roll
+turning in place; otherwise only lightmapped objects cast the floor's contact shadow; amc), `env_w` (512 px capture,
+written at half size), `env_samples` (256), `quality` (WebP quality: a number = the lightmap's, 90, or `{kind: quality}` with kinds `lm` (90),
+`m` (the 'low' tier's half-size lightmap, 88), `ao` (85), `layer` (88), `catcher` (88); `rt_light.webp_q`), `margin_px` (5), `pack_shape` ('CONVEX'),
+`probe_step` (1 frame: the classification pass), `reuse {shot: other shot}` (a shot showing the same models under the
+same rig uses the other shot's lightmap, AO, layers and catcher shadows and the same `rtLM` UVs, so `share_meshes`
+writes those meshes once; it still gets its own volume and environment; an object it would lightmap that the other
+shot's lightmap lacks is a volume object there, covered by its volume and casting nothing onto the probes; shot key
+`light.reuse`), `linking` (off: the
+lightmap's bake copies join the light / shadow linking collections of their originals, so Cycles' light linking
+applies to the lightmap too; copies with different memberships are not joined; membrane's wind shot), `env_centre
+{shot: [x, y, z]}` (where the environment is captured from; default the middle of the lightmapped objects, or of every
+mesh when nothing is lightmapped, hidden instancer prototypes and catcher floors included).
 
 The scene module the exporter imports as `scene` must provide `TIMELINE [(shot, a, b)]`, `FRAME_START`, `FRAME_END`,
 `Scene([shot])` with `.shots[shot]` having `apply(t)`, `cam` and optionally `exposure` / `transparent_glass`, one
 collection `SHOT_<shot>` per shot, `setup_render(scene)` and `build_world()`; `STAGES` / `KEYS` are copied if present.
 lincotech and membrane provide this through an adapter (`rt_scene.py`, registered as `sys.modules['scene']`).
 `run()` writes `rt_export.log` next to the scene code (not part of the site).
+
+## Baked lighting (feature `baked`)
+Written by `blender-source/tools/rt_light.py` (called from `rt_export.export_shot` before the shot is sampled; it builds
+the shot itself, so the sampling runs on a fresh build). Run the exporter in the Blender app (5.3), GPU (OptiX):
+`blender -b --factory-startup --python export_rt.py -- [--only a,b] [--out DIR]` (the trailing `--` is required).
+
+Why: on integrated GPUs the real-time look cost 15-190 ms per frame, 80-90 % of it the area lights (LTC diffuse +
+specular for every light per pixel, a 16-sample spread loop) and the VSM shadow maps of the catchers. The bake moves the
+DIFFUSE light (direct + bounce + soft shadows) into textures; the lights stay for the highlights, which Cycles' frames
+need and a static capture cannot give (near studio lights on metal and glass).
+
+Per shot, on a coarse pass (`probe_step`) the meshes are classified: `lm` (lit, visible to the camera, at its bake-frame
+pose for >= `still` of the shot), `vol` (lit and moving, rebuilt per frame, instancers, scene.js geometry), `unlit`
+(only Emission / Transparent / Holdout), `catcher`. Lit = what the object renders with, not its material slots: the
+evaluated object's slots (Geometry Nodes' Set Material, object-linked slots) at the material indices its evaluated faces
+use, plus its instances' (`depsgraph.object_instances`), at the samples where it is rendered (`rendered_mats`). An
+instancer (GN Instance on Points, realised or not, or any object with depsgraph instances; `lib.common.point_cloud`) is
+always `vol` (the player draws its prototype per point); its extent for the volume is what it renders (faces of
+non-zero area and its instances: hidden radius-0 points, parked at z = -1e4 when the cloud is empty, do not count), and
+one that renders nothing in the whole shot (a cloud scene.js fills) adds no volume of its own. Bake (Cycles, the shot
+posed at its bake frame; movers and objects rendered for less than `still` of the shot cast no shadow and bounce no
+light, so nothing frozen is left behind; an instancer that stands still like a `lm` object, points included, casts into
+the lightmap and catcher bakes but not onto the volume's probes; an unlit object casts unless `mover` names it):
+- lightmap: copies of the `lm` objects (modifiers applied) get UV map `rtLM` (smart project in world-space size x
+  screen importance, one shared pack; objects without a diffuse closure get a third of the density, only their AO is
+  used), joined per ray-visibility group, baked as Cycles DIFFUSE (direct + indirect, no colour) = diffuse light L with
+  radiance = albedo x L (with `diffuse_floor` white Diffuse mixed into every lightmapped material for the bake; the
+  copies carry the materials the originals render with); a DIFFUSE bake (lightmap or layer) with non-finite texels is
+  baked once more with every Bump node bypassed and those texels taken from it (a Bump node over sliver faces, e.g.
+  membrane's scale3 pore slab, exact boolean + bevel, gives Cycles' bake NaN in the direct light; logged; what is still
+  not finite is written as 0);
+  coverage from a POSITION bake; islands dilated; `lm/<shot>.webp` (+ `-m` half size for the 'low' tier); encoding
+  `e = (c / (c + k)) ^ (1 / 2.2)`, `k` = the `k_pct` percentile (median) of the texels that receive light
+- layers: lights whose energy / colour / visibility / place change in the shot, grouped by their normalised energy
+  curve; per group the difference bake (group at its peak energy minus the base, which has them off; with
+  `layer_isolate` the group baked alone), half size, `lm/<shot>-l<k>.webp`
+- AO (`ao_dist`), half size, `lm/<shot>-ao.webp`; catcher shadow `1 - A / B` (A: irradiance on the catcher with the
+  objects, B: with nothing casting; at least 1024 samples) on the casters' footprint (`catcher_margin`) clipped to the
+  catcher's world-XY extent, blurred, faded to 0 over the outer 15 %, `lm/<shot>-c<k>.webp`
+- irradiance volume over every `vol` object's path (box + 8 %): ambient cube per probe (6 tiny probe faces baked like
+  the lightmap; base + one slab per layer) + AO per probe; probes buried in geometry are filled from their neighbours;
+  half floats in bake.bin
+- environment (only with `env`): Cycles equirect from the subject's centre with every mesh hidden, lights visible where
+  they are visible to glossy rays (light-linked INCLUDE-only helpers and animated lights left out, unless
+  `env_include`), the world as glossy rays see it; resampled to three's equirect convention (direction `(cos lat cos
+  lon, sin lat, cos lat sin lon)` in Blender axes), written at half size, lossless, `e = (log2(c + 2^LO) - LO) / (HI -
+  LO)`, LO -16, HI 8, `lm/<shot>-env.webp`.
+
+All images are RGB (no alpha: browsers premultiply decoded alpha), rows top first; `rtLM` UVs are stored as `(u, 1 - v)`
+(normalized u16 in the GLB when they lie within 0..1, float otherwise: catcher UVs reach outside the cropped texture).
+Shot key `light`: `{frame, lm {size, k, file, mfile}, layers [{lights [names], emax, k, file}], ao {file, dist},
+catchers {object: {file}}, vol {min, max, dims [nx, ny, nz], layers, data (ref f16: (1 + layers) x probes x 6 faces (+X
+-X +Y -Y +Z -Z) x RGB, probe index (z ny + y) nx + x), ao (ref f16: probes)}, env? {file, w, h, lo, hi, centre},
+reuse?}`; objects: `lit: 'lm' | 'vol'`.
+
+Player: `_bakedShot` (shot uniforms; the volume's six RGBA16F 3D textures, A = probe AO, layers stacked as z slabs; with
+`bakedSpec: 'env'` the reflection PMREM made from a black placeholder of the capture's size so programs compile against
+it), `_loadBaked` (images via `createImageBitmap` without colour conversion or premultiplication; 'low' tier: the `-m`
+lightmap and half-size AO / layers / catchers; the environment decoded on the GPU; each decoded image is uploaded
+(`initTexture`, mipmaps) by `_idleUpload`, one per `requestIdleCallback` period, never inside a frame the page draws, and
+only then set as the uniform; the shot counts as loaded when all are up), `_bkManage` / `canRender` (texture
+budget: 384 MB desktop, 128 MB 'low'; the shots around the reader's place are kept (+-1 shot prefetched), far ones are
+released and fetched again; a shot is drawn only once its images are in, the image sequence meanwhile). Materials: lit
+graphs get define `RT_BAKED` + `RT_LM` (objects with `lit: 'lm'` and the `rtLM` UVs, attribute `rtlm`, variant
+`<material>#lm`) or `RT_VOL` (everything else; no volume in the shot: the environment's own diffuse light),
+`RT_NLAYERS`; after three's lighting: `indirectDiffuse += diffuseColor x (L + sum w_k L_k)`, the environment's diffuse
+term is dropped, the reflections (`radiance`, `clearcoatRadiance`) are multiplied by `mix(1, AO, rtSoK)`. Layer weight
+`w_k` = the group's first light's `light_energy` track (0 while its `vis` is 0) / `emax` (`_pose`).
+
+Highlights (`bakedSpec`, default 'lights'): the shot's area / point / spot lights are built as without the bake
+(`sh.lights`, light linking and `lightMask`, `M.rt.lightK` / `M.rt.lightGain` all apply), but for `RT_LM` / `RT_VOL`
+materials their diffuse is dropped (the rect lights' diffuse LTC is not computed, `directDiffuse` = 0): they give
+SPECULAR only, so scene.js light gains now shape highlights only. Reflections use the world's environment as without
+the bake; AO does not darken the lights' highlights. The rect lights' spread is `bakedSpread` samples (default 1 = the
+centre only; gmt and amc use 2; `window.RT_BAKED_SPREAD` overrides it for tests). `bakedSpec: 'env'` drops the lights
+and reflects the baked 360 deg capture instead (cheapest, but too dark / grainy on near metal; not used). Catchers:
+`_makeBakedCatchers` (black, alpha = shadow (^ scene.js `catcherGamma`) x `sh.catcher.opacity.value` (x the graph's
+coverage with `catcherMask`), premultiplied over). The catcher texture covers the casters' footprint only (`rtLM` UV
+0..1; the floor's UVs reach outside it): outside it the shadow is 0 (a step on the interpolated UV, outside the sample;
+before, clamp-to-edge read the border texel of the mip a far, grazing floor selected, and the coarsest mips average the
+whole shadow: a grey band toward the horizon, membrane light page), and `_loadBaked` sets the catcher textures'
+TEXTURE_MAX_LOD (`_maxLod`) so no mip is coarser than 32 px, whose border texels still lie in the faded outer 15 %
+(the edge stays 0 at any distance). `_shared.uRtEnvDiffuse` has no effect on lightmapped / volume-lit materials.
 
 ## scene.js (hooks and options; `export default {...}`, read as `this.sceneHooks`)
 | Hook / option | Called / read in | Meaning | Used by |
@@ -240,9 +371,18 @@ lincotech and membrane provide this through an adapter (`rt_scene.py`, registere
 | `rectFast: true` | `_makeMaterial` (program flag `q4` / `q2`, `rectLoop`) | skip rect lights whose colour x intensity is 0; spread averaged over 2 x 2 samples on the 'low' tier (4 x 4 otherwise) | amc |
 | `filmBaseF0: number` | `_makeMaterial` (thin-film materials, program flag `f<F0>`) | iridescence base reflectance = max(specularColor, F0) | amc (0.10) |
 | `texAnisotropy: number` | `_texture` | anisotropic filtering of image textures (capped by the GPU) | membrane (8) |
+| `bakedSpec: 'lights' \| 'env'` | `init` (`this.bkLights`), `_makeMaterial` | feature `baked`: highlights from the shot's lights (default) or from the baked 360 deg capture (needs exporter `light.env`) | - |
+| `bakedSpread: 0 \| 1 \| 2 \| 4` | `_makeMaterial` (`rectLoop`) | feature `baked`, 'lights': rect-light spread samples per axis for the highlights (default 1; 0 = no spread) | gmt, amc (2) |
+| `catcherGamma: number \| {shot: number}` | `_makeBakedCatchers` (program key `rt-bk-catcher<g>`) | feature `baked`: the catcher shadow drawn as s ^ g (default 1). Replaces a text patch of the catcher shader (membrane CATCHER_G) | - |
+| `maskSkip: true` | `_makeMaterial` (`_maskSkip`, program flag `k`) | feature `lightMask`: a rect light whose mask (`_lightGain`: ray visibility x linking x `M.rt.lightGain`) is 0 for the material is not evaluated for it (made dark at the top of its iteration: no spread clip, no LTC; the mask's specular half where the bake dropped the rect diffuse (`RT_LM` / `RT_VOL`), else max(diffuse, specular)); per material `M.rt.maskSkip = false` (a copy whose shader lifts the mask per fragment) or `true` overrides it. Same image | - |
+| `lightsOff: {shot: [names] \| 'all'} \| (shot, light) => bool` | `_buildShot` (`_shotLightOff`, `L.off`), `_pose`, `_deadLight` | lights a shot does without (Blender names; any kind): 0 W in every frame, and dead for `_padLights` (with `padLights` false / groups they are left out of the shot's programs; with the default padding they stay at 0 W and the baked highlight shaders skip them per pixel) | - |
 
 Material copies carry `M.rt` = the compiled graph plus `uK` (constants), `bind` (value slots), `lightK` (direct
-light gain), `lightGain` (Map: Blender light name -> [diffuse, specular], feature `lightMask`), `lmObj`; a light's
+light gain), `lightGain` (Map: Blender light name -> [diffuse, specular], feature `lightMask`), `lightsOff` (set by
+scene.js before the shot compiles, e.g. in setupShot: 'all' or [Blender light names]: those rect lights' iterations are
+left out of the material's program at compile time (`_lightsOff`: indices in three's rect order of the shot, defines
+`RT_LOFF_<k>` around the unrolled loop body, `o<k>` in the program key); replaces gains of [0, 0] plus a text patch of
+the light call), `maskSkip` (see `maskSkip`), `lmObj`; `materialVariant` copies `lightGain`, `lightsOff`, `maskSkip`; a light's
 Blender name is `light.userData.rtName` (GLTFLoader suffixes names repeated across shots). `sh` = `{name, js (the
 SHOT), range, scene, camera, objects, byName, mats, extras, dyn, inst, proc (free for scene.js)}`.
 
@@ -254,13 +394,17 @@ does not help; the page releases its image frames so a hand-over shows the reade
 `sceneModuleName` (the name errors give for `sceneModule`, e.g. when it is a blob: URL), and optional `tier` ('high' | 'low', else
 `detectTier()`: low = mobile UA, touch + small screen, short side < 600 px, or <= 4 cores and <= 4 GB; the tier is
 the adaptive guard's start level), `glassT` (share of the background a glass passes, default 0.72), `merge: false`
-(no `_mergeStatic`), `scale` (pixel-ratio factor), `adaptive: false` (no quality guard), `debug`. Resolves after the
+(no `_mergeStatic`), `scale` (pixel-ratio factor), `adaptive: false` (no quality guard), `framePacing: false` (no
+frame pacing, see "Player rules"), `debug`. Resolves after the
 shots of `frameHint()` are compiled; `allReady` resolves when every shot is. The rt files (bake.json, bake.bin,
 scene.glb, the LUT) are fetched with `priority: 'low'`, so frames the page loads meanwhile go first.
 Methods: `canRender(f)`, `render(f, force, [fadeX, fadeY])` (returns false when nothing was drawn: unchanged frame
-and size, off screen, or a shot not compiled; throws an Error with `rtPerf: true` and rtInfo stage `slow` when the
+and size, off screen, a shot not compiled, or held by frame pacing (the GPU has two drawn frames unfinished); throws an Error with `rtPerf: true` and rtInfo stage `slow` when the
 quality guard hands over to the image sequence, rtInfo stage `gl-error` when the first draw of a shot leaves a GL
-error), `resize()`, `dispose()`; `stats`, `initMs`, `quality` (getter, see below), `device` ({MAX_SAMPLES,
+error: `_glCheckRun`, run by a timer (`_glCheckSoon`) or a render() call once the page is quiet (no scroll, no drawn
+frame for 300 ms) or by a forced render, and thrown by the next render(), since `gl.getError()` waits for the GPU
+process; in the draw it cost 63-96 ms of main thread per scroll-through in the first-draw frames on an integrated GPU),
+`resize()`, `dispose()`; `stats`, `initMs`, `quality` (getter, see below), `device` ({MAX_SAMPLES,
 samplesRGBA16F, samplesDEPTH24, maxSamples}). Module exports: `createPlayer`, `RTPlayer`, `detectTier`, `errorInfo(e)`.
 
 ### Errors (`error.rtInfo`)
@@ -276,7 +420,7 @@ reports the reason once.
 | `module` | `import(sceneModule)` failed (also errors thrown by scene.js while it loads) | file | module |
 | `compile` | a program failed to compile / link (`onShaderError`): the shot and its materials being compiled, first error line | program, log | compile |
 | `limits` | a link / compile log that names a resource limit (too many uniforms / varyings / samplers) | name, program, log | limits |
-| `gl-error` | `gl.getError()` once after the first draw of each shot is not NO_ERROR | code, shot | gl-error |
+| `gl-error` | `gl.getError()` once after the first draw of each shot (read once the page is quiet, or in a forced render; thrown by the next render()) is not NO_ERROR | code, shot | gl-error |
 | `slow` | the quality guard's hand-over: median ms per frame at the lowest step | msPerFrame, gpuMs, measure | slow |
 | `file-damaged` | (raised by the page's file-mode fetch shim, passed through) a local file not in the bundles, a bundle copy that does not decode or has the wrong size | file | file-damaged |
 | `init` | anything else (bake format, scene.js `init`, three errors) | | init |
@@ -316,7 +460,8 @@ moves along a quality ladder:
 - **Ladder** (`_qLadder`, rebuilt when `devicePixelRatio` changes): drawing densities (device pixels per CSS pixel;
   the canvas keeps its CSS size) `min(dpr, 2)` (the image canvas's own density) and 2, 1.75, 1.5, 1.25, 1, 0.8 below
   it, levels within 8 % of a neighbour skipped; the start level is today's tier setting (`min(dpr, 2)` 'high',
-  `min(dpr, 1.5)` 'low'; MSAA 4 'high' below 2x, 2 at 2x, 2 'low'); levels below the start keep at most 2 samples;
+  `min(dpr, 1.5)` 'low' and integrated GPUs (`this.igpu`: Intel, AMD Radeon Graphics / Vega, Mali, Adreno, PowerVR;
+  not Arc / RX / Pro / NVIDIA), which step up from there when fast enough; MSAA 4 'high' below 2x, 2 at 2x, 2 'low'); levels below the start keep at most 2 samples;
   an extra last level turns MSAA off. A level change re-creates the canvas size and targets at the next draw
   (`resize()`, key `WxHxsamples`) and the warm target's MSAA count.
 - **What counts** (`_qFrame`): a frame drawn by the page's tick (not `force`, not a second call in one animation
@@ -332,7 +477,9 @@ moves along a quality ladder:
   between undrawn frames (from the third in a row, so a draw's GPU backlog is left out; 4-200 ms, tab visible),
   clamped to 16.7-34 ms, 16.7 until 5 are seen. On a GPU the I and G thresholds below (written for 60 Hz) are scaled
   by C / 16.7, so a device whose animation frames run at 30 Hz (iOS Low Power Mode, Chrome Energy Saver, a 30 Hz
-  screen) is judged against 33.3 ms. A cross-dissolve frame (two shots drawn) counts its I and G half.
+  screen) is judged against 33.3 ms. A cross-dissolve frame (two shots drawn) counts its I and G half. Animation
+  frames held by frame pacing (see "Player rules") are neither drawn nor undrawn frames for the guard: render()
+  returns before it, so the next drawn frame's I spans them.
 - **Windows** (`_qDecide`): >= 900 ms of counted frames and >= 5 of them (or >= 2.7 s and >= 3); medians; at most
   one level change per 1000 ms. slow: median I > 25 ms (under 40 fps at 60 Hz) or median G > 18 ms; on a GPU and on a
   software rasterizer (median M > 10 ms) it takes 2 slow windows in a row and >= 4 s since the last change -> one
@@ -399,6 +546,22 @@ moves along a quality ladder:
   redrawn at its first real draw (`sh.shadowDirty` -> `shadowMap.needsUpdate`; matters for a scene.js that sets
   `shadowMap.autoUpdate = false`, lincotech). Static meshes
   are merged per material at shot build (`_mergeStatic`).
+- Frame pacing (`_paceHold`; createPlayer `framePacing: false`, or `window.RT_PACE = 0` for tests, turns it off): a
+  frame is drawn only while at most one drawn frame is still unfinished on the GPU (a fence per drawn frame, polled with
+  `getSyncParameter`, never blocking; a frame is held at most 100 ms). The page asks for a frame on every animation
+  frame (120 Hz on the test laptop); without pacing a shot or dissolve costing the integrated GPU 20-60 ms queued
+  several frames of GPU work until the driver blocked the GPU process for all of it (Chrome traces: 75-175 ms frames;
+  the GPU process waited in kBufferSubData, 0.5-1.9 s per scroll-through, or in the first-draw getError), and the
+  page's own frames (scroll, captions) stalled with it. A held frame returns false and keeps the last image; it is
+  not a frame for the quality guard (the next drawn frame's interval covers it, so a GPU that cannot keep up is still
+  slow for the guard). Measured on the AMD iGPU (density 1.5, every shot compiled, one page load alternating without /
+  with pacing, 3 passes each): page animation frames > 33 ms gmt 17-23 -> 0-2, amc 23-25 -> 0-1, lincotech 25-54 ->
+  1-6, membrane 7 -> 0-1; hero frame intervals > 50 ms gmt 10-15 -> 2-5, amc 8-12 -> 2-3, lincotech 16-35 -> 3-9,
+  membrane 5-7 -> 2; 3-17 % fewer hero frames drawn (the GPU's own rate). Not used for forced renders.
+- Render targets: `rtA` is made at `resize()`; `rtB` (a cross-dissolve's second shot) is allocated in an idle moment
+  after it (`_idleTargetB`, `initRenderTarget`, retried while the page is busy), or at the first dissolve frame if that
+  comes first. A dissolve frame costs about the two shots drawn alone (integrated GPU, density 2 / MSAA 2: 85-100 % of
+  their sum; composite and second target add nothing measurable).
 - Shot colour is premultiplied linear in a half-float target (MSAA of the current quality level: at the start 4
   'high' / 2 'low', 2 at pixel ratio >= 2); the
   composite applies exposure, Blender's AgX + look (LUT `agx-mhc.bin`, or `agx-mhc-w.bin` with `agxWide`), the
@@ -426,7 +589,8 @@ moves along a quality ladder:
   names a resource limit; init error / `onError`) and every later `render()` throw, so the page falls back instead
   of drawing the shot with meshes missing. (WebGL itself still logs `useProgram: program not valid` warnings for the
   failed program's draws in the same task.)
-- One `gl.getError()` after the first draw of each shot (a GPU sync, so once per shot): not NO_ERROR -> rtInfo
-  `gl-error` with the code and the shot.
+- One `gl.getError()` after the first draw of each shot (a GPU sync, so once per shot, and deferred until the page is
+  quiet: `_glCheckSoon` / `_glCheckRun`): not NO_ERROR -> the next `render()` throws rtInfo `gl-error` with the code
+  and the shot.
 - `dispose()` also drops the CPU-side data (shots, gltf, bake, bin, texture uniforms); every async compile path checks
   `disposed` after each await. The warm target used while compiling has the shots' own MSAA count on every scene.

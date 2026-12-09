@@ -98,7 +98,11 @@ def race_track_bm(side, width, z):
     pts = [loop_point(L_LOOP * i / 160.0, side)[0] for i in range(161)]
     for p in pts:
         p.z = z
-    return C.ribbon_bm(pts, width, normal=(0, 0, 1))
+    bm = C.ribbon_bm(pts, width, normal=(0, 0, 1))
+    # ribbon_bm's faces point to -normal; the camera looks down at the channel, so face it up (a render shades either
+    # side the same, but the real-time light bake lights the side the normal points to: down = the section face below)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    return bm
 
 
 class RailShot(C.Shot):

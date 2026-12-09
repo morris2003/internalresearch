@@ -11,30 +11,50 @@
 //   front surfaces) with the same material at coag 0;
 // - 'scale1' (stage 5, first zoom): the same sponge (identical lib.sponge parameters) drawn with the scale1 material
 //   (round skin pores read the wall coordinate 'w', computed here from the radius as the GN field stores it).
-// Everything else (materials, values, particles, cameras, lights) comes from the bake as usual.
+// Everything else (materials, values, particles, cameras) comes from the bake as usual.
+//
+// Lighting (bake feature 'baked', blender-source/tools/rt_light.py; export_rt.py CONFIG 'light'): the DIFFUSE light is
+// baked by Cycles (static parts read a lightmap, the sponges / moving parts / particles an irradiance volume, the floors
+// draw Cycles' catcher shadow); the HIGHLIGHTS still come from the shots' own area lights (the player keeps their
+// specular term only, scene.js bakedSpec default 'lights'), reflections from the world. So the light factors here
+// shape highlights only where Cycles shadows the lights (tank inside, liquid under the lid, fibre gaps, lumens, the dope
+// band's rims) and the old factors that only stood in for missing shadows / bounce in the DIFFUSE light are gone (the
+// bake has them: tank / liquid diffuse, contact-shadow opacities). What stays besides: material looks WebGL cannot
+// render (refraction tints, subsurface amber, DOF-soft pores, the housing's top line, steel that mirrors lit steel),
+// the sponges' pore occlusion from their per-vertex AO (they are volume-lit: lightmap UVs on 100-290k-triangle
+// iso-surfaces would be thousands of tiny islands), and GPU savings for integrated GPUs (a depth pre-pass for the
+// sponges, the fibre bundle and the scale3 slab, cheaper pore Voronoi, no bump where the lightmap already holds it, and
+// only the lights whose highlights the frames show: LIGHTS_OFF, NO_HL, GLASS_LIGHTS).
 
 const RI = 0.6, RO = 1.0, SEG = 0.7;      // stages/s3_ring.py RI, RO, SEG (fibre segment x in [-SEG, 0])
 const BAND = 0.12;                        // lib/sponge.py group input 'band' (default)
 const COAG_T = 0.6;                       // pores open over coag ~0.55..1 in the blended field (tuned on page 62)
-// direct-light occlusion of the sponge walls from the baked AO: [k, p] (see variant())
-const SPONGE_OCCL = [1.0, 2.0];
-// the module's fibre bundle: occlusion of the gaps between the fibres (AO baked by the exporter, rt_scene.FIBRE_AO)
-const FIBRE_OCCL = [1.0, 1.5, 'rt_fibre_ao'];
+// pore occlusion of the volume-lit sponge walls from their per-vertex AO (the exporter's _attr_rt_ao, the material's
+// own AO node): baked light, reflections and highlights x mix(1, ao^p, k): [k, p] (see variant()); the bake's probes
+// see the rig unshadowed by the sponge, Cycles' pores are dark because the rig's light cannot reach into them
+const SPONGE_OCCL = [1.0, 1.5], TFF_OCCL = [1.0, 2.0];
+// and their baked light x SPONGE_K: the volume's probes see the rig unshadowed by the wall itself (ring / scale1;
+// tuned on page frames 56-105 with SPONGE_OCCL: the pores read too dark at [1, 2] / 0.8)
+const SPONGE_K = 0.9;
 // transmissive amber liquids: share of the Principled transmission kept as (untinted) transparency; the rest stays
 // base-colour diffuse (Cycles' refraction through the liquid is tinted amber; WebGL's transparency is not)
 const LIQUID_KT = { 'Dope liquid': 0.25, 'Potting resin': 1.0 };
 // dope shot: the cut-away tank's lid and shell shadow its inside from the rig in Cycles (only the open front quarter
-// lets light in): direct light on the liquid x DOPE_K (its top surface, under the lid, x DOPE_TOP more), on the shell's
-// inner faces x TANK_IN; the clear dope's amber deepens toward the tank (base colour ^ 1.3, no coat sheen). Tuned on
-// page frame 24.
+// lets light in): the lights' highlights on the shell's inner faces x TANK_IN, none on the liquid (NO_HL; the diffuse
+// light, with those shadows, is in the lightmap / volume); no coat sheen on the dope (the old player's extra amber
+// curve, base colour ^ 1.3, made the cloudy dope of page 12-20 orange where the frames are pale beige). Tuned on page
+// frame 24.
+const TANK_IN = 0.25;
+const DOPE_POST = 'rtCoat = 0.0;';
 // potting resin (module shots): the liquid resin (Principled transmission 0.85, amber) reads tan in Cycles (light enters
-// and is tinted / absorbed in the potting); here its transmission share becomes darker diffuse and less direct light;
-// the cured resin (no transmission) is unchanged. Tuned on page frames 121 / 124.
+// and is tinted / absorbed in the potting); here its transmission share becomes darker diffuse that takes less (baked)
+// light; the cured resin (no transmission) is unchanged. Tuned on page frames 121 / 124.
 const RESIN_POST = 'float rtResT_ = clamp(rtTrans, 0.0, 1.0); rtDiff *= 1.0 - rtResT_ * 0.6; rtTrans = 0.0; rtCoat *= 0.5;';
 const RESIN_LIGHT = 'mix(1.0, 0.3, rtResT_)';
-// module housing (clear PC, Principled transmission 1): Cycles' refracting shell passes ~half of the bundle's light (two
-// surfaces, Fresnel, tint, the light reaching the fibres through it); WebGL's untinted transparency passed 72 % and the
-// bundle read white. Here: 0.7 x the transmission share (alpha 0.5), no diffuse. Tuned on page frames 0 / 150.
+// module housing (clear PC, Principled transmission 1): no diffuse; HOUSING.shellT x the transmission share passes the
+// bundle behind it (the player's straight transparency). The bake has the housing as a mover (no glass shadow on the
+// fibres: it slides on at page 134-144): the fibres behind it match the frames as baked (shellT 0.8-0.9 or the fibres'
+// light x 0.7-0.85 under the housing were all further off on page frames 0 / 144-165 / 188).
 // The printed label: a contrast curve keeps the paper white and the print legible (a plain gain left it grey; with
 // bake feature agxWide the paper reaches the frames' 254). The housing tube's highlight line along its top silhouette:
 // Cycles reflects the rig there at grazing incidence; three's LTC area lights give almost nothing at grazing angles on
@@ -42,7 +62,7 @@ const RESIN_LIGHT = 'mix(1.0, 0.3, rtResT_)';
 // as emission: topLine [k, w] = k x smoothstep(w, 0, |N.V|) on the OUTER wall's upward-facing part (the thick tube's
 // inner wall has inward normals: outer / inner and up / down come from the radial vector to the tube axis, the longest
 // axis of the mesh's box).
-const HOUSING = { mats: ['Housing PC', 'Housing window panel'], post: 'rtTrans *= 0.7; rtDiff = vec3(0.0);', fibre: 0.75,
+const HOUSING = { mats: ['Housing PC', 'Housing window panel'], shellT: 1.0,
   label: 'rtDiff = 1.6 * 0.8 * pow(rtDiff / 0.8, vec3(1.4));', topLine: [3.0, 0.4] };
 const topLineGlsl = (k, w) => ` { vec3 rr_ = rtOPos - uRtAxC; rr_ -= dot(rr_, uRtAxD) * uRtAxD;
     vec3 up_ = normalize(mat3(modelMatrix) * rr_), nW_ = normalize(mat3(modelMatrix) * rtONrm);
@@ -58,46 +78,108 @@ function tubeAxis(sh, name, THREE) {
   const ax = sz.x >= sz.y && sz.x >= sz.z ? 0 : (sz.y >= sz.z ? 1 : 2);
   return { uRtAxC: { value: c, glsl: 'vec3' }, uRtAxD: { value: new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0), glsl: 'vec3' } };
 }
-// the fibres' lumens (end faces, drilled potting holes) are deep dark tubes in Cycles: almost no direct light and no
-// environment reflection (key 07: black holes in the potting face)
+// the fibres' lumens (end faces, drilled potting holes) are deep dark tubes in Cycles: almost no light, no highlights
+// and no environment reflection (key 07: black holes in the potting face); the lightmap's texels are too coarse for them
 const LUMEN_K = 0.02;
 // ring: the dope solid ahead of the fronts (no coat sheen: Cycles' cut face is rough). Cycles' subsurface amber reads as
 // a pale, mottled apricot on the cut face: lighter and less saturated than the base colour, mottled by the cut face's
-// noise (lib/sponge.py cut_rough, noise scale 30) -> value noise of the object position at that scale
-const DOPE_RING = 'rtCoat = 0.0; rtDiff *= mix(vec3(1.0), vec3(1.8, 1.6, 1.4), 1.0 - rtCoagF.x);' +
-  ' rtDiff = mix(rtDiff, vec3(dot(rtDiff, vec3(0.3333))), 0.12) * 7.0;' +
-  ' rtDiff *= 0.6 + 0.8 * (0.65 * mbfVN(rtOPos * 30.0) + 0.35 * mbfVN(rtOPos * 61.0 + 7.3));';      // f56: (225,181,141) std 5.1 vs frame (227,185,141) 4.8
+// noise (lib/sponge.py cut_rough, noise scale 30) -> value noise of the object position at that scale. DOPE_LIFT: the
+// light the subsurface amber scatters out of the face, relative to the volume's irradiance (tuned on page 56)
+const DOPE_LIFT = 0.6;
+// DOPE_TINT: the apricot lift of the base colour (x tint where coag is 0) and its desaturation
+const DOPE_TINT = [1.95, 1.47, 1.12, 0.0];
+// lights kept off the dope solid's highlights (rt-player light gains [diffuse, specular]; the diffuse is baked): the
+// player's area-light spread draws hard-edged wedges on large flat faces (R_Top, R_Fill, R_RimViolet) and the coloured
+// rims would tint the subsurface amber, which Cycles' rough cut face does not mirror
+const DOPE_GAINS = { R_Top: [0, 0], R_Back: [0.4, 0], R_RimCyan: [0, 0], R_RimViolet: [0, 0], R_Fill: [0.5, 0] };
+const DOPE_RING = (k, t) => `rtCoat = 0.0; rtDiff *= mix(vec3(1.0), vec3(${t.slice(0, 3).map((x) => (+x).toFixed(3)).join(', ')}), 1.0 - rtCoagF.x);` +
+  ` rtDiff = mix(rtDiff, vec3(dot(rtDiff, vec3(0.3333))), ${(+t[3]).toFixed(3)}) * ${(+k).toFixed(3)};` +
+  ' rtDiff *= 0.6 + 0.8 * (0.65 * mbfVN(rtOPos * 30.0) + 0.35 * mbfVN(rtOPos * 61.0 + 7.3));';
 const GLSL_VN = `float mbfH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float mbfVN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(mbfH(i), mbfH(i + vec3(1, 0, 0)), f.x), mix(mbfH(i + vec3(0, 1, 0)), mbfH(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(mbfH(i + vec3(0, 0, 1)), mbfH(i + vec3(1, 0, 1)), f.x), mix(mbfH(i + vec3(0, 1, 1)), mbfH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
-// lights kept off the dope solid's flat end face: the player's area-light spread draws hard-edged wedges on large flat
-// faces (R_Top, R_Fill, R_RimViolet); the face is lit evenly in Cycles and the coloured rims do not tint its
-// subsurface amber (with them the band went orange / olive)
-const DOPE_GAINS = { R_Top: [0, 0], R_Back: [0.4, 0], R_RimCyan: [0, 0], R_RimViolet: [0, 0], R_Fill: [0.5, 0] };
-// shadow-catcher floors: WebGL's contact shadows were darker and wider than Cycles' on the light page (they read as a
-// dark plane); opacity per shot, and in 'module' faded out over the potting close-up (page 118-146) and back by 150
-const CATCHER = { dope: 0.6, wind: 0.45, module: 0.6, intro: 1, module2: 1 };
-const CATCHER_MOD = [0.1, 118, 124, 140, 150];      // [low, fade-out start, low from, fade-in start, back at]
-// tank legs (dope shot): near-black in the frames (dark steel seeing the dark set); direct light and environment low
+// shadow-catcher floors: the baked Cycles catcher shadow s drawn as CATCHER_K x s ^ CATCHER_G per shot, matched to the
+// frames on the light page (MAE of page frames 0 / 14-24 / 80-88 / 121 / 150 / 188; the frames' own catcher alpha on
+// the shadow-only pixels): the bake's module shadow has a lighter core and a wider soft fringe than the frames' (the
+// gamma keeps the core and drops the fringe), the dope / wind ones are ~0.8x the frames'; in 'module' it fades out over
+// the potting close-up and back as the frames' alpha does (Cycles' unshadowed floor lift goes up x61 there: p95 0.6 at
+// page 122, 0.04 at 126-136, 0.12 at 138, 0.6 again at 140)
+const CATCHER_K = { dope: 1.1, wind: 1.2, intro: 1.3, module: 1.3, module2: 1.3 };
+const CATCHER_G = { intro: 2.0, module: 2.0, module2: 2.0 };
+const CATCHER_MOD = [0.05, 122, 125, 137.5, 140];      // [low, fade-out start, low from, fade-in start, back at]
+// steel that mirrors the set (dope tanks, spinneret): in Cycles the spinneret's flat cut faces and the tanks' brushed
+// steel mirror the lit steel around them and the studio floor glow; WebGL reflects only the (near-black) world. Per
+// shot, an environment = the world gradient (scene.build_world) plus a neutral band / ground in the brightness those
+// surfaces see, PMREM-filtered, set on the listed materials; and the narrow cyan / violet rim lights' highlights on them
+// x rimSpec (their mirror images sit on the flat faces in WebGL; Cycles' anisotropic steel spreads them out).
+// The module's clear end caps get the same kind of environment, brighter: Cycles refracts the bright studio through
+// them (they read as solid clear plastic); with only their highlights (GLASS_LIGHTS) they read as wireframes (page
+// frames 0 / 146 / 150 / 188: cap region MAE 14.8 -> 10.5 at 146, the old player's all-lights caps 12.3)
+const GLASS_CAPS = { mats: ['End cap clear', 'End cap frosted', 'Molding seam'], ground: 0.3, band: 0.6, rims: [] };
+const METAL = {
+  dope: { mats: ['Tank steel'], ground: 0.10, band: 0.16, rims: ['D_RimCyan', 'D_RimViolet'], rimSpec: 0.35 },
+  spin: { mats: ['Spinneret steel'], ground: 0.10, band: 0.18, rims: ['SP_RimCyan', 'SP_RimViolet'], rimSpec: 0.3 },
+  intro: GLASS_CAPS, module: GLASS_CAPS, module2: GLASS_CAPS,
+};
+// tank legs (dope shot): near-black in the frames (dark steel seeing the dark set): highlights x light, environment x env
 const LEGS = { names: ['D leg0', 'D leg1', 'D leg2'], light: 0.15, env: 0.2 };
-// TFF lumen skin: Cycles' pore dots are softer (DOF, supersampling) and the skin greyer: the pore mask's contrast
-// (Map Range 'To Max' 1 -> 0.85) and the direct light (x0.7). f178 desk: pixels > 230 40k vs the frame's 38k (was 108k),
-// dark dots in the lumen 990 vs 922
+// the clear dope in the tank: Cycles sees the dark tank through it (transmission 0.55); here most of it is diffuse
+// (LIQUID_KT), so its baked light is scaled down (tuned on page frames 12-27: cloudy and clear dope)
+const LIQUID_K = 0.6;
+// TFF lumen skin: Cycles' pore dots are softer (DOF, supersampling): the pore mask's contrast (Map Range 'To Max'
+// 1 -> 0.85); TFF_K x its baked light (the skin is greyer in the frames: tuned on page frames 170-186; the shot's
+// lights are off, LIGHTS_OFF)
 const TFF_PORE = ['M|TFF membrane|Map Range.002|To Max', 0.85];
-const TFF_LIGHT = 0.7;
-const DOPE_K = 0.35, DOPE_TOP = 0.08, TANK_IN = 0.25, DOPE_POST = 'rtCoat = 0.0; rtDiff = pow(rtDiff, vec3(1.3));';
+const TFF_K = 0.8;
+// GPU (integrated GPUs): in baked mode each area light still costs an LTC highlight evaluation per shaded fragment (the
+// iGPU's frame time was ~70 % lights). Lights hidden for a whole shot (left out of its programs; scene.js padLights
+// false keeps the others from being padded back): their highlights changed the image by < 0.25 / 255 on average when
+// each light was turned off at the shot's key frames, and the sponges' highlights not visibly at all (Cycles' rough
+// sponge shows none); 'all' = every area light of the shot
+const LIGHTS_OFF = {
+  // module: the housing's top line is scene.js topLine; M_EndKey (page 122-140, the potting close-up) lights the end face,
+  // whose diffuse light is its bake layer and whose materials keep no highlights (NO_HL)
+  intro: ['M_Fill', 'M_RimCyan', 'M_RimViolet', 'M_TopStrip'], module: ['M_Fill', 'M_RimCyan', 'M_RimViolet', 'M_TopStrip', 'M_EndKey'],
+  module2: ['M_Fill', 'M_RimCyan', 'M_RimViolet', 'M_TopStrip'],
+  ring: ['R_Top', 'R_Fill', 'R_RimCyan', 'R_RimViolet', 'R_Back'],     // R_Key: the dope band's highlight
+  scale1: 'all', tff: 'all',
+  spin: ['SP_Top', 'SP_Fill'], wind: ['W_FlangeFill', 'W_RimViolet'], scale3: ['S3_Fill', 'S3_RimCyan', 'S3_RimViolet'],
+  scale2: ['S2_Key', 'S2_Fill', 'S2_RimCyan', 'S2_RimViolet', 'S2_Top'],
+};
+// materials whose highlights are not evaluated at all (variant option lights []): turning every light's highlight off on
+// them changed the shot's key frames by < 0.25 / 255 on average (the fibres behind the housing, the potting, the label,
+// the dope liquid under the lid, the wound fibre on the drum, ...), while they cover much of the frame
+const MODULE_NO_HL = ['Fibre mPES A', 'Fibre mPES B', 'Fibre mPES C', 'Fibre lumen', 'Potting resin', 'Label sleeve (printed)',
+  'Silicone seal', 'Housing cut face', 'Feed tubing', 'Retentate tubing', 'Permeate tubing', 'Permeate'];
+// the module's glass parts: only the lights whose highlight on that material changed frames 0 / 144 / 150 / 188 by
+// > 0.15 / 255 on average (each light's highlight turned off on the material alone; the whole set left the frames'
+// MAE unchanged to 0.02)
+const GLASS_LIGHTS = { 'Housing PC': ['M_EdgeTopCyan', 'M_EdgeLowViolet', 'M_Back'], 'Housing window panel': ['M_Back'],
+  'End cap clear': ['M_Key', 'M_EdgeLowViolet'], 'End cap frosted': ['M_Key', 'M_EdgeLowViolet'], 'Molding seam': ['M_EdgeLowViolet'] };
+const NO_HL = {
+  intro: MODULE_NO_HL, module: MODULE_NO_HL, module2: MODULE_NO_HL,
+  dope: ['Dope liquid', 'Dope line', 'PES granules', 'Bubbles'], spin: ['Dope flowing', 'Bore fluid flowing'],
+  wind: ['Wound fibre', 'Tape yellow', 'Running fibre'], scale3: ['AAV', 'Pore depth'],
+  ring: ['Ring membrane ring', 'Bore fluid', 'Water', 'Solvent'],      // the sponge (the dope band keeps R_Key)
+};
 // development only: window.MBF_TUNE (set by a look-test harness) overrides the tuning values above, and only on a page
 // opened with ?rt-tune in its URL (a published page ignores the global)
 const TUNE_ON = typeof window !== 'undefined' && typeof location !== 'undefined' && /[?&]rt-tune\b/.test(location.search) && window.MBF_TUNE;
-const TUNE = Object.assign({ coag: COAG_T, occl: SPONGE_OCCL, liquid: DOPE_POST, liqK: DOPE_K, liqTop: DOPE_TOP, tankIn: TANK_IN, tffSkin: '', fibre: FIBRE_OCCL, resin: RESIN_POST, resinL: RESIN_LIGHT, dopeRing: DOPE_RING,
-  catcher: CATCHER, catcherMod: CATCHER_MOD, legs: LEGS, tffPore: TFF_PORE, tffLight: TFF_LIGHT, label: HOUSING.label, topLine: HOUSING.topLine, lumenK: LUMEN_K }, TUNE_ON || {});
+const TUNE = Object.assign({ coag: COAG_T, occl: SPONGE_OCCL, tffOccl: TFF_OCCL, spongeK: SPONGE_K, liquid: DOPE_POST, liqK: LIQUID_K, tankIn: TANK_IN,
+  tffSkin: '', resin: RESIN_POST, resinL: RESIN_LIGHT, dopeLift: DOPE_LIFT, dopeTint: DOPE_TINT, dopeGains: DOPE_GAINS,
+  catcherK: CATCHER_K, catcherG: CATCHER_G, catcherMod: CATCHER_MOD, tffPore: TFF_PORE, tffK: TFF_K, label: HOUSING.label, topLine: HOUSING.topLine, lumenK: LUMEN_K,
+  shellT: HOUSING.shellT, voroBound: true, metal: METAL, legs: LEGS, lightsOff: LIGHTS_OFF, noHL: NO_HL, glassLights: GLASS_LIGHTS }, TUNE_ON || {});
+const noHL = (sh, mn) => ((TUNE.noHL[sh.name] || []).includes(mn) ? [] : null);
 
 // GLSL (vertex, object space): the decimated sponge's smooth skins (lumen r = 0.6, outer surface r = 1.0) get the exact
-// cylinder normal; decimation turns them into long slivers whose interpolated normals streak (Cycles: the full mesh)
+// cylinder normal; decimation turns them into long slivers whose interpolated normals streak (Cycles: the full mesh).
+// The decimation also leaves ~450 zero normals (collapsed faces): normalize(0) is NaN, which the volume lookup turns
+// into clusters of black dots, so zero vectors fall back to the radial direction.
 const GLSL_SKIN_N = `{ float rS_ = length(position.yz); vec3 dS_ = vec3(0.0, position.yz / max(rS_, 1e-5));
-    objectNormal = normalize(mix(objectNormal, -dS_, smoothstep(0.62, 0.606, rS_)));
-    objectNormal = normalize(mix(objectNormal, dS_, smoothstep(0.988, 0.997, rS_))); }`;
+    vec3 n_ = dot(objectNormal, objectNormal) > 1e-8 ? objectNormal : dS_;
+    n_ = mix(n_, -dS_, smoothstep(0.62, 0.606, rS_)); n_ = dot(n_, n_) > 1e-8 ? normalize(n_) : -dS_;
+    n_ = mix(n_, dS_, smoothstep(0.988, 0.997, rS_)); objectNormal = dot(n_, n_) > 1e-8 ? normalize(n_) : dS_; }`;
 // the ring sponge has int16 positions (export config quant_objspace): position = q in the mesh's box, de-quantised by
 // p = uRtDqO + q * uRtDqS (the mesh's dq extras; the player puts the same transform on the mesh). The object-space
 // code reads p; the normal is pre-scaled by uRtDqS so three's normal matrix (which holds 1 / scale) gives the true one.
@@ -122,13 +204,95 @@ const GLSL_COAG = `{ float rtW_ = ${GLSL_W};
 //   vert     at the end of the vertex main() (rtOPos and the rtAt_<attribute> copies are set)
 //   frag     at the start of the fragment main() (after clipping): discards
 //   post     right after rtEval() (rtDiff, rtTrans, rtRough, ... of the folded closure can be adjusted)
-//   occl     [k, p, attr]: direct light x mix(1, ao^p, k), ao = a per-vertex AO attribute (default the exporter's
-//            _attr_rt_ao of the material's AO node): Cycles' pores and
-//            crevices are dark because the rig's light cannot reach into them; WebGL has no shadows from the rig
-//   light    a GLSL float expression that also scales the direct light (e.g. surfaces inside a tank)
+//   occl     [k, p, attr, scope]: light x mix(1, ao^p, k), ao = a per-vertex AO attribute (default the exporter's
+//            _attr_rt_ao of the material's AO node): Cycles' pores and crevices are dark because the rig's light
+//            cannot reach into them; the volume the sponges are lit by is too coarse to know. scope 'all' (default:
+//            the baked light, the reflections and the lights' highlights) or 'direct' (the lights' highlights only)
+//   light    a GLSL expression (float or vec3) that scales the shot's lights (in baked mode their highlights only)
+//   bake     a GLSL expression that scales the baked diffuse light (lightmap / volume)
 //   nrm      vertex code after <beginnormal_vertex> (objectNormal, position: object space): exact surface normals
+//   spec     fragment code where the shot's light is in (before occl / light): may change `radiance`
 //   fdecl    fragment declarations (functions) at global scope
-function variant(player, sh, base, tag, { vert = '', nrm = '', frag = '', post = '', occl = null, light = '', uniforms = {}, coagF = false, fdecl = '' }) {
+//   noSo     no specular occlusion (the baked AO / probe AO): surfaces outside what the AO was baked for
+//   dedupe   evaluate identical Voronoi calls once (the pore graphs read the same Voronoi twice: distance and position)
+//   lights   [Blender light names]: only these area lights' highlights are evaluated on it (the others get light gain
+//            [0, 0] and the player's masked light call is skipped for them: its LTC evaluation was most of the GPU
+//            time of large surfaces whose highlights the frames do not show; [] = none)
+// The anchor is the player's line after the lights: the lights' terms (reflectedLight.direct*), the baked diffuse light
+// (reflectedLight.indirectDiffuse: the lightmap / volume term) and the environment reflections (radiance,
+// clearcoatRadiance; added to the result after it) are all in place there
+// The pore graphs' Voronoi F1 (rt-graph rtVoronoiF1: 27 cells, a PCG hash each) was most of the pore materials' cost
+// on integrated GPUs. Here (option `dedupe`): (1) Blender's graphs read the same Voronoi twice (distance and position):
+// later identical calls become copies of the first call's outputs; (2) the search starts with the point's own cell and
+// skips every cell whose box of possible feature points lies farther than the best distance so far: the same result
+// as rtVoronoiF1 (up to exact ties), typically 4-8 cells hashed instead of 27 (Euclidean metric; others: rtVoronoiF1)
+const GLSL_VORO = `void mbfVoronoiF1(vec3 co, float scale, float rnd, int metric, float e, out float dist, out vec3 col, out vec3 pos) {
+  if (metric != 0) { rtVoronoiF1(co, scale, rnd, metric, e, dist, col, pos); return; }
+  vec3 p = co * scale; vec3 cf = floor(p); vec3 lp = p - cf; ivec3 cp = ivec3(cf);
+  rnd = clamp(rnd, 0.0, 1.0);
+  vec3 tp = RT_VORO_HASH(cp) * rnd;
+  float md = length(tp - lp); ivec3 to = ivec3(0);
+  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    if (i == 0 && j == 0 && k == 0) continue;
+    vec3 fo = vec3(float(i), float(j), float(k));
+    vec3 dl = max(max(fo - lp, lp - fo - vec3(rnd)), vec3(0.0));
+    if (dot(dl, dl) >= md * md) continue;
+    ivec3 off = ivec3(i, j, k);
+    vec3 pp = fo + RT_VORO_HASH(cp + off) * rnd;
+    float d = length(pp - lp);
+    if (d < md) { md = d; to = off; tp = pp; }
+  }
+  dist = md; col = RT_VORO_HASH(cp + to); pos = (tp + cf) / scale;
+}
+`;
+function dedupeVoronoi(src) {
+  const i0 = src.indexOf('void rtEval()');
+  if (i0 < 0) return src;
+  const seen = new Map();
+  const body = src.slice(i0).replace(/rtVoronoiF1\(([^;]*), (t\d+), (t\d+), (t\d+)\);/g, (m, args, a, b, c) => {
+    const k = args.replace(/\s+/g, '');
+    if (!seen.has(k)) { seen.set(k, [a, b, c]); return TUNE.voroBound ? `mbfVoronoiF1(${args}, ${a}, ${b}, ${c});` : m; }
+    const [a0, b0, c0] = seen.get(k);
+    return `${a} = ${a0}; ${b} = ${b0}; ${c} = ${c0};`;
+  });
+  return src.slice(0, i0) + (TUNE.voroBound ? GLSL_VORO : '') + body;
+}
+// depth-only copy of a porous sponge mesh drawn first (opaque pass): its many layers of pores made the volume-lit
+// material run 2-4 times per pixel; with the depth laid down only the front-most surface is shaded (iGPU: scale1
+// 22 -> 12 ms). `clip` (GLSL, object-space position p): fragments it discards are left to the full material (the
+// alpha-faded ends, and the ring's not yet coagulated part)
+function depthPrepass(THREE, sh, m, uniforms, dq, clip) {
+  const decl = Object.keys(uniforms).map((k) => `uniform ${uniforms[k].glsl} ${k};`).join('\n');
+  const mat = new THREE.ShaderMaterial({
+    uniforms, side: THREE.DoubleSide, colorWrite: false,
+    vertexShader: `${decl}
+varying vec3 vP;
+void main() {
+  vP = ${dq ? 'uRtDqO + position * uRtDqS' : 'position'};
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+}`,
+    fragmentShader: `${decl}
+varying vec3 vP;
+void main() {
+  vec3 p = vP;
+  ${clip}
+  gl_FragColor = vec4(0.0);
+}`,
+  });
+  mat.name = 'mbf:depth';
+  const pre = new THREE.Mesh(m.geometry, mat);
+  pre.position.copy(m.position); pre.quaternion.copy(m.quaternion); pre.scale.copy(m.scale);
+  pre.renderOrder = -10; pre.frustumCulled = m.frustumCulled; pre.name = 'mbf:depth';
+  m.parent.add(pre);
+  sh.proc = Object.assign(sh.proc || {}, { pre: [...((sh.proc && sh.proc.pre) || []), [m, pre]] });     // visibility follows m (poseShot)
+  return pre;
+}
+const strHash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h.toString(36); };
+const LIGHT_ANCHOR = 'reflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;';
+// the player's per-material masked area-light call (feature lightMask, rt-player RECT_CALL_MASKED): its opening (option lights)
+const MASKED_CALL = '{ vec3 rtD0 = reflectedLight.directDiffuse, rtS0 = reflectedLight.directSpecular;';
+function variant(player, sh, base, tag, { vert = '', nrm = '', frag = '', post = '', occl = null, light = '', bake = '', spec = '', uniforms = {}, coagF = false, fdecl = '', dedupe = false, noSo = false, lights = null }) {
   const M = player.materialVariant(sh, base, tag);
   if (M.rt.mbf) return M;
   M.rt.mbf = true;
@@ -138,22 +302,31 @@ function variant(player, sh, base, tag, { vert = '', nrm = '', frag = '', post =
     Object.assign(s.uniforms, uniforms);
     let decl = Object.keys(uniforms).map((k) => `uniform ${uniforms[k].glsl} ${k};`).join('\n');
     let v = vert;
-    if (occl || light) {
-      // direct light (Cycles' studio rig) x occlusion from the baked AO x an optional expression
-      let k = '';
+    let fac = '';
+    if (occl || light || bake) {
+      // kd: the lights (direct), kb: the baked diffuse light, ke: the reflections
+      let kd = '', kb = '', ke = '';
       if (occl) {
         const an = '_attr_' + (occl[2] || 'rt_ao');
         const has = new RegExp(`attribute vec4 ${an};`).test(s.vertexShader);
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + (has ? '' : `attribute vec4 ${an};\n`) + 'varying float rtOccV;');
         v = `rtOccV = ${an}.x;\n` + v;
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float rtOccV;');
-        k += ` rtLm_ *= mix(1.0, pow(clamp(rtOccV, 0.0, 1.0), ${occl[1].toFixed(3)}), ${occl[0].toFixed(3)});`;
+        const o = ` * mix(1.0, pow(clamp(rtOccV, 0.0, 1.0), ${(+occl[1]).toFixed(3)}), ${(+occl[0]).toFixed(3)})`;
+        kd += o;
+        if (occl[3] !== 'direct') { kb += o; ke += o; }
       }
-      if (light) k += ` rtLm_ *= (${light});`;
-      s.fragmentShader = s.fragmentShader.replace('reflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;',
-        `reflectedLight.directDiffuse *= rtLightK; reflectedLight.directSpecular *= rtLightK;
-  { float rtLm_ = 1.0;${k} reflectedLight.directDiffuse *= rtLm_; reflectedLight.directSpecular *= rtLm_; }`);
+      if (light) kd += ` * (${light})`;
+      if (bake) kb += ` * (${bake})`;
+      if (kd) fac += `  { vec3 rtLd_ = vec3(1.0)${kd}; reflectedLight.directDiffuse *= rtLd_; reflectedLight.directSpecular *= rtLd_; }\n`;
+      if (player.baked && kb) fac += `  reflectedLight.indirectDiffuse *= vec3(1.0)${kb};\n`;
+      if (player.baked && ke) fac += `  { vec3 rtLe_ = vec3(1.0)${ke}; radiance *= rtLe_;
+  #ifdef USE_CLEARCOAT
+  clearcoatRadiance *= rtLe_;
+  #endif
+  }\n`;
     }
+    if (spec || fac) s.fragmentShader = s.fragmentShader.replace(LIGHT_ANCHOR, `${LIGHT_ANCHOR}\n${spec}\n${fac}`);
     if (v) {
       const vs = s.vertexShader.replace('#include <common>', '#include <common>\n' + decl);
       const end = vs.lastIndexOf('}');
@@ -167,20 +340,18 @@ function variant(player, sh, base, tag, { vert = '', nrm = '', frag = '', post =
     if (frag || post || decl || fdecl) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + decl + '\n' + fdecl);
     if (frag) s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + frag);
     if (post) s.fragmentShader = s.fragmentShader.replace('rtEval();', 'rtEval();\n' + post);
+    if (dedupe) s.fragmentShader = dedupeVoronoi(s.fragmentShader);
+    if (noSo) s.fragmentShader = s.fragmentShader.replace('rtSo = mix( 1.0, rtSo, rtSoK );', 'rtSo = 1.0;');
+    /* switched: player M.rt.lightsOff */
   };
-  M.customProgramCacheKey = () => 'mbf-' + tag + '|' + key0();
+  if (lights) M.rt.lightsOff = sh.lights.map((L) => L.obj.userData.rtName).filter((n) => n && !lights.includes(n));
+  // the injected code is part of the program: variants with the same tag but other code get their own program
+  const sig = strHash(JSON.stringify([vert, nrm, frag, post, occl, light, bake, spec, coagF, fdecl, dedupe, noSo, !!lights, Object.keys(uniforms)]));
+  M.customProgramCacheKey = () => 'mbf-' + tag + '-' + sig + '|' + key0();
   return M;
 }
 
-// ---- metal surfaces that mirror the set: in Cycles the spinneret's flat cut faces and the tanks' brushed steel mirror
-// the lit steel around them and the studio floor glow; WebGL reflects only the (near-black) world. Per shot, an
-// environment = the world gradient (scene.build_world) plus a neutral band / ground in the brightness those surfaces
-// see, PMREM-filtered, set on the listed materials; and the narrow cyan / violet rim lights' specular share on them
-// (their mirror images sit on the flat faces in WebGL; Cycles' anisotropic steel spreads them out).
-const METAL = {
-  dope: { mats: ['Tank steel'], ground: 0.10, band: 0.16, rims: ['D_RimCyan', 'D_RimViolet'], rimSpec: 0.35 },
-  spin: { mats: ['Spinneret steel'], ground: 0.10, band: 0.18, rims: ['SP_RimCyan', 'SP_RimViolet'], rimSpec: 0.3 },
-};
+// the metal environment (METAL): world gradient + neutral band + ground, a 128 x 64 half-float equirect, PMREM-filtered
 function metalEnv(player, THREE, E) {
   const W = 128, H = 64;
   const mat = new THREE.ShaderMaterial({
@@ -378,16 +549,34 @@ class DopeRing {
 }
 
 export default {
+  catcherGamma: TUNE.catcherG,
+  lightsOff: TUNE.lightsOff,
   texAnisotropy: 8,        // the module label's small print (grazing on the housing tube): rt-player _texture
+  padLights: false,        // no 0 W padding lights (LIGHTS_OFF: the shots' programs keep only the lights they use)
   setupShot(player, sh, THREE) {
     for (const [n, code] of Object.entries(TUNE.matPost || {})) swapAll(player, sh, n, 'tune', { post: code });
-    // contact-shadow floors: opacity per shot (CATCHER); 'module' fades it over the potting close-up in poseShot
-    const cats = [];
-    for (const o of sh.objects) if (o.js && o.js.catcher) for (const m of o.meshes) if (m.material && !cats.includes(m.material)) cats.push(m.material);
-    const c0 = TUNE.catcher[sh.name] ?? 1;
-    for (const m of cats) m.opacity = c0;
-    if (cats.length) sh.proc = Object.assign(sh.proc || {}, { catchers: cats, catcher0: c0 });
-    const E = METAL[sh.name] && Object.assign({}, METAL[sh.name], TUNE.metal || {});
+    const off = TUNE.lightsOff[sh.name];
+    /* switched: player lightsOff */
+    // baked catcher shadow (player _makeBakedCatchers) x CATCHER_K; 'module' fades it in poseShot (CATCHER_MOD)
+    if (sh.catcher && sh.catcher.opacity) {
+      const k = TUNE.catcherK[sh.name] !== undefined ? +TUNE.catcherK[sh.name] : 1;
+      sh.catcher.opacity.value = k;
+      sh.proc = Object.assign(sh.proc || {}, { catcher: sh.catcher.opacity, catcherK: k });
+    }
+    // the baked catcher's texture covers the casters' footprint only; the far floor (400 units) reads its coarsest mips at
+    // grazing angles, whose average shadow drew a grey band along the horizon on the light page: nothing outside it;
+    // and the shot's gamma (CATCHER_G)
+    const cg = +(TUNE.catcherG[sh.name] || 1);
+    sh.scene.traverse((o) => {
+      const M = o.isMesh && o.material;
+      if (!M || !M.uniforms || !M.uniforms.rtShadowTex || M.userData.mbfClip) return;
+      M.userData.mbfClip = true;
+      const t = cg !== 1 ? `pow( texture2D( rtShadowTex, vRtLm ).r, ${cg.toFixed(3)} )` : 'texture2D( rtShadowTex, vRtLm ).r';
+      /* switched: player catcherGamma */
+      const k0 = M.customProgramCacheKey;
+      M.customProgramCacheKey = () => `mbf-clip${cg.toFixed(3)}|` + k0();
+    });
+    const E = TUNE.metal[sh.name];
     if (E) sh.proc = Object.assign(sh.proc || {}, { metal: { E, tex: metalEnv(player, THREE, E), set: false } });
     if (sh.name === 'ring') {
       const ob = sh.byName.get('Ring sponge ring');
@@ -396,47 +585,83 @@ export default {
       const U = { uRtFront: { value: new THREE.Vector2(0, 0), glsl: 'vec2' } };
       const UQ = Object.assign({}, U, dqUniforms(THREE, ob.meshes[0]));
       const grow = variant(player, sh, base, 'grow', {
-        uniforms: UQ, occl: TUNE.occl, nrm: GLSL_SKIN_N_DQ, vert: GLSL_DQ_VERT,
-        coagF: true,
-        frag: GLSL_COAG + `\n  if (rtCoagF.x < ${(+TUNE.coag).toFixed(3)}) discard;`,
+        uniforms: UQ, occl: TUNE.occl, bake: (+TUNE.spongeK).toFixed(3), nrm: GLSL_SKIN_N_DQ, vert: GLSL_DQ_VERT,
+        coagF: true, lights: noHL(sh, 'Ring membrane ring'),
+        frag: GLSL_COAG + `
+  if (rtCoagF.x < ${(+TUNE.coag).toFixed(3)}) discard;`,
       });
       for (const m of ob.meshes) m.material = grow;
       ob.noMerge = true;
-      const dopeM = variant(player, sh, base, 'dope', { uniforms: U, coagF: true, frag: GLSL_COAG, vert: 'rtAt_rt_ao = vec4(1.0);', post: TUNE.dopeRing, fdecl: GLSL_VN });
-      // Cycles' dope is subsurface-scattering amber (the cut face glows orange, the coloured rims do not tint it)
-      dopeM.rt.lightGain = new Map(Object.entries(Object.assign({}, DOPE_GAINS, TUNE.dopeGains || {})));
+      // depth pre-pass: the same coag cut (GLSL_COAG on the de-quantised position), the faded back end left out
+      const cut = `if (p.x < -0.35) discard;
+  float w_ = clamp((length(p.yz) - 0.6) / 0.4, 0.0, 1.0);
+  float cl_ = clamp((w_ - (1.0 - uRtFront.x - ${BAND.toFixed(3)})) / ${BAND.toFixed(3)}, 0.0, 1.0);
+  float cr_ = clamp(1.0 - (w_ - uRtFront.y) / ${BAND.toFixed(3)}, 0.0, 1.0);
+  if (max(cl_, cr_) < ${(+TUNE.coag).toFixed(3)}) discard;`;
+      if (TUNE.prepass !== false) for (const m of ob.meshes) depthPrepass(THREE, sh, m, UQ, true, cut);
+      // the dope band: the sponge's material at coag 0 (volume-lit like the sponge)
+      const dopeM = variant(player, sh, base, 'dope', { uniforms: U, coagF: true, frag: GLSL_COAG, vert: 'rtAt_rt_ao = vec4(1.0);', post: DOPE_RING(TUNE.dopeLift, TUNE.dopeTint), fdecl: GLSL_VN });
+      dopeM.rt.lightGain = new Map(Object.entries(TUNE.dopeGains));
       const ring = new DopeRing(THREE);
       const mesh = new THREE.Mesh(ring.g, dopeM);
       mesh.frustumCulled = false; mesh.name = 'mbf:dope';
       ob.node.add(mesh);
       sh.proc = Object.assign(sh.proc || {}, { U, ring, mesh });
+      for (const mn of TUNE.noHL.ring || []) swapAll(player, sh, mn, 'nohl', { lights: [] });
       return;
     }
     if (sh.name === 'scale1') {
+      // the ring shot's sponge with the scale1 material, lit by scale1's own volume (baked around rt_scene's bounds box)
       const ring = player.shots && player.shots.ring;
       const src = ring && ring.byName.get('Ring sponge ring');
       const ob = sh.byName.get('Ring sponge scale1');
       if (!src || !src.meshes.length || !ob) return;
       const base = player.material(sh, 'Ring membrane scale1', src.meshes[0].geometry);
-      const M = variant(player, sh, base, 'w', { uniforms: dqUniforms(THREE, src.meshes[0]), occl: TUNE.occl, nrm: GLSL_SKIN_N_DQ,
-        vert: GLSL_DQ_VERT + ` rtAt_w = vec4(vec3(${GLSL_W}), 1.0);` });
-      const mesh = new THREE.Mesh(src.meshes[0].geometry, M);
-      mesh.position.copy(src.meshes[0].position); mesh.scale.copy(src.meshes[0].scale);     // de-quantisation (dq)
-      mesh.name = 'mbf:sponge';
-      ob.node.add(mesh);
-      ob.meshes = [mesh]; ob.noMerge = true;
+      const UD = dqUniforms(THREE, src.meshes[0]);
+      const M = variant(player, sh, base, 'w', { uniforms: UD, occl: TUNE.occl, bake: (+TUNE.spongeK).toFixed(3), nrm: GLSL_SKIN_N_DQ,
+        vert: GLSL_DQ_VERT + ` rtAt_w = vec4(vec3(${GLSL_W}), 1.0);`, dedupe: true });
+      // every primitive of the ring's sponge (exporter prim_u16 'split' cuts it into several)
+      ob.meshes = src.meshes.map((sm) => {
+        const mesh = new THREE.Mesh(sm.geometry, M);
+        mesh.position.copy(sm.position); mesh.scale.copy(sm.scale);     // de-quantisation (dq)
+        mesh.name = 'mbf:sponge';
+        ob.node.add(mesh);
+        if (TUNE.prepass !== false) depthPrepass(THREE, sh, mesh, UD, true, 'if (p.x < -0.35) discard;');
+        return mesh;
+      });
+      ob.noMerge = true;
       return;
     }
-    if (sh.name === 'tff') swapAll(player, sh, 'TFF membrane', 'occl', { occl: TUNE.occl, nrm: GLSL_SKIN_N, vert: TUNE.tffSkin, light: (+TUNE.tffLight).toFixed(3) });
+    if (sh.name === 'tff') {
+      swapAll(player, sh, 'TFF membrane', 'occl', { occl: TUNE.tffOccl, nrm: GLSL_SKIN_N, vert: TUNE.tffSkin, bake: (+TUNE.tffK).toFixed(3), dedupe: true });
+      const ob = sh.byName.get('TFF fibre');
+      if (ob && TUNE.prepass !== false) {
+        for (const m of ob.meshes) depthPrepass(THREE, sh, m, {}, false, 'if (abs(p.x) > 2.85) discard;');      // the ends' outer, faint part of the fade (2.55: same look, +1 ms)
+        ob.noMerge = true;
+      }
+    }
+    // lightmapped surfaces whose bump only shades their diffuse light: Cycles' lightmap already holds it (baked with
+    // the bump normals), so the graph's bump (and the noise feeding it) is dropped (scale2 skin, scale3 slab: their
+    // weak sheen highlights lose the pore relief, which the frames barely show)
+    if (sh.name === 'scale2') swapAll(player, sh, 'Skin surface', 'flat', { post: 'rtN = rtN0;', dedupe: true });
+    if (sh.name === 'scale3') {
+      // the slab's highlights: S3_Back and S3_Top (S3_Key's changed the frames by < 0.06 / 255; it stays for the EV
+      // spheres, which the bake leaves to the lights: their instancer has no lit material of its own, so no volume)
+      swapAll(player, sh, 'Pore slab', 'flat', { post: 'rtN = rtN0;', lights: ['S3_Top', 'S3_Back'] });
+      // depth pre-pass of the slab: its fading top is a holdout in Cycles (it hides the pore walls behind it), so only
+      // the front-most surface is shaded (the bored holes' walls lay several deep)
+      const ob = sh.byName.get('S_slab');
+      if (ob && TUNE.prepass !== false) { for (const m of ob.meshes) if (m.isMesh) depthPrepass(THREE, sh, m, {}, false, ''); ob.noMerge = true; }
+    }
     if (sh.name === 'dope') {
       // the cut-away tank: its shell and lid shadow the inside from the studio rig in Cycles (only the open front
-      // quarter lets light in); here the inner faces of the shell and the liquid get less direct light
+      // quarter lets light in): the inner faces of the shell get fewer highlights (their diffuse light is baked)
       const tank = sh.byName.get('D tank');
       if (tank) for (const m of tank.meshes) {
         m.material = variant(player, sh, m.material, 'inner', {
           light: `mix(${(+TUNE.tankIn).toFixed(3)}, 1.0, smoothstep(-0.4, -0.1, dot(normalize(rtONrm.xy + 1e-6), normalize(rtOPos.xy + 1e-6))))` });
       }
-      // tank legs: near-black in the frames (dark steel seeing the dark set): own copy with little direct light (and
+      // tank legs: near-black in the frames (dark steel seeing the dark set): own copy with dim highlights (and
       // environment, poseShot); kept out of the merge so the variant's light hook stays on them
       for (const n of TUNE.legs.names) {
         const ob = sh.byName.get(n);
@@ -444,44 +669,75 @@ export default {
         for (const m of ob.meshes) if (m.material && m.material.rt) m.material = variant(player, sh, m.material, 'leg', { light: (+TUNE.legs.light).toFixed(3) });
         ob.noMerge = true;
       }
-      swapAll(player, sh, 'Dope liquid', 'liquid', { post: `rtTrans *= ${LIQUID_KT['Dope liquid'].toFixed(3)};` + TUNE.liquid,
-        light: `${(+TUNE.liqK).toFixed(3)} * mix(1.0, ${(+TUNE.liqTop).toFixed(3)}, smoothstep(0.3, 0.7, rtONrm.z))` });
+      // the clear dope: baked light x liqK (it is mostly diffuse here); no highlights (under the lid)
+      swapAll(player, sh, 'Dope liquid', 'liquid', { post: `rtTrans *= ${LIQUID_KT['Dope liquid'].toFixed(3)};` + TUNE.liquid, bake: (+TUNE.liqK).toFixed(3),
+        lights: noHL(sh, 'Dope liquid') });
+    }
+    if (sh.name === 'wind') {
+      // the wheel and the roller are lightmapped at the bake frame's angle (export_rt CONFIG light 'static'; bodies of
+      // revolution with rotation-invariant materials): held there, their rotation tracks dropped (so they merge too)
+      const fb = sh.js.light ? sh.js.light.frame : (sh.range[0] + sh.range[1]) / 2;
+      for (const n of ['W wheel', 'W roller']) {
+        const i = sh.js.objects.findIndex((o) => o.name === n);
+        const k = sh.tracks.findIndex((T) => T.o === i && T.p === 'rot');
+        if (i < 0 || k < 0) continue;
+        const v = sh.tracks[k].eval(fb);
+        sh.objects[i].node.quaternion.set(v[1], v[2], v[3], v[0]);
+        sh.tracks.splice(k, 1);
+      }
     }
     if (sh.name === 'intro' || sh.name.startsWith('module')) {
-      swapAll(player, sh, 'Potting resin', 'liquid', { post: `rtTrans *= ${LIQUID_KT['Potting resin'].toFixed(3)};` + TUNE.resin, light: TUNE.resinL });
-      // fibres behind the housing: Cycles' shell passes about HOUSING.fibre of the rig's light to them (it follows the
-      // housing's own fade-in, CTRL_alpha); the printed label reads whiter in the frames
-      const UH = { uRtHousing: { value: 0, glsl: 'float' } };
-      sh.proc = Object.assign(sh.proc || {}, { housing: UH.uRtHousing });
-      for (const mn of ['Fibre mPES A', 'Fibre mPES B', 'Fibre mPES C']) swapAll(player, sh, mn, 'occl', { occl: TUNE.fibre, uniforms: UH, light: `mix(1.0, ${HOUSING.fibre.toFixed(3)}, uRtHousing)` });
-      swapAll(player, sh, 'Label sleeve (printed)', 'print', { post: TUNE.label });
+      swapAll(player, sh, 'Potting resin', 'liquid', { post: `rtTrans *= ${LIQUID_KT['Potting resin'].toFixed(3)};` + TUNE.resin, bake: TUNE.resinL, lights: noHL(sh, 'Potting resin') });
+      // depth pre-pass of the (opaque) bundle: ~900 fibres seen from the side lie several deep, and each layer ran the
+      // full material with its highlights (iGPU: intro 45 -> 29 ms at 2x density)
+      const fib = sh.byName.get('mPES fibers (illustration)');
+      if (fib && TUNE.prepass !== false) for (const m of fib.meshes) if (m.isMesh && m.material && !m.material.transparent) depthPrepass(THREE, sh, m, {}, false, '');
+      swapAll(player, sh, 'Label sleeve (printed)', 'print', { post: TUNE.label, lights: noHL(sh, 'Label sleeve (printed)') });
       for (const mn of HOUSING.mats) {
         const ax = tubeAxis(sh, mn, THREE);
-        swapAll(player, sh, mn, 'shell', ax ? { post: HOUSING.post + topLineGlsl(...TUNE.topLine), uniforms: ax } : { post: HOUSING.post });
+        const shell = `rtTrans *= ${(+TUNE.shellT).toFixed(3)}; rtDiff = vec3(0.0);`;
+        // noSo: the shell is lit by the volume, whose probes inside the housing are occluded by the bundle; its outer
+        // face mirrors the studio unoccluded
+        swapAll(player, sh, mn, 'shell', ax ? { post: shell + topLineGlsl(...TUNE.topLine), uniforms: ax, noSo: true, lights: TUNE.glassLights[mn] || null }
+          : { post: shell, noSo: true, lights: TUNE.glassLights[mn] || null });
       }
-      // lumens: every rect light x lumenK as a light gain (the merge pass's copies inherit it), no environment (poseShot)
-      swapAll(player, sh, 'Fibre lumen', 'deep', {});
-      const lu = sh.mats.get('Fibre lumen#deep');
-      if (lu) lu.rt.lightGain = new Map(sh.lights.filter((L) => L.obj.isRectAreaLight).map((L) => [L.obj.userData.rtName, [+TUNE.lumenK, +TUNE.lumenK]]));
+      for (const mn of ['End cap clear', 'End cap frosted', 'Molding seam']) if (TUNE.glassLights[mn]) swapAll(player, sh, mn, 'hl', { lights: TUNE.glassLights[mn] });
+      // lumens: little light, few highlights, no environment reflection (poseShot)
+      swapAll(player, sh, 'Fibre lumen', 'deep', { bake: (+TUNE.lumenK).toFixed(3), lights: noHL(sh, 'Fibre lumen') });
+    }
+    // the other materials without highlights (NO_HL) that no variant above took
+    for (const mn of TUNE.noHL[sh.name] || []) swapAll(player, sh, mn, 'nohl', { lights: [] });
+    // the shot's metal / cap environment (METAL) on its materials now, so the programs compile with it (poseShot sets it
+    // once more on the copies the merge pass makes)
+    const PM = sh.proc && sh.proc.metal;
+    if (PM) for (const [k, M] of sh.mats) if (M.rt && M.rt.lit && PM.E.mats.includes(M.name)) {
+      M.envMap = PM.tex;
+      if (k.includes('#leg')) M.envMapIntensity = +TUNE.legs.env;
+    }
+    // the player's merge pass gives merged parts whose graph reads object coordinates a fresh material copy
+    // (objattr), without the code added here: such parts stay unmerged (flanges, lumens)
+    for (const ob of sh.objects) {
+      if (ob.noMerge || !ob.meshes) continue;
+      if (ob.meshes.some((m) => [].concat(m.material || []).some((M) => M && M.rt && M.rt.mbf && (M.rt.features.objPos || M.rt.features.objNrm || M.rt.features.objLoc)))) ob.noMerge = true;
     }
   },
   poseShot(player, sh, f, THREE) {
+    if (sh.proc && sh.proc.pre) for (const [m, pre] of sh.proc.pre) pre.visible = m.visible;
     const PM = sh.proc && sh.proc.metal;
     if (PM && !PM.set) {      // after the merge pass made its material copies
       PM.set = true;
       const gain = new Map(PM.E.rims.map((n) => [n, [1, PM.E.rimSpec]]));
       for (const [k, M] of sh.mats) if (M.rt && M.rt.lit && PM.E.mats.includes(M.name)) {
-        M.envMap = PM.tex; M.rt.lightGain = gain;
-        if (k.endsWith('#leg')) M.envMapIntensity = +TUNE.legs.env;
+        M.envMap = PM.tex; if (PM.E.rims.length) M.rt.lightGain = gain;
+        if (k.includes('#leg')) M.envMapIntensity = +TUNE.legs.env;
       }
     }
-    if (sh.proc && sh.proc.catchers && sh.name === 'module') {
-      const [lo, a0, a1, b0, b1] = TUNE.catcherMod, c0 = sh.proc.catcher0;
-      const op = lerp(c0, lo, ramp(f, a0, a1)) + (c0 - lo) * ramp(f, b0, b1) * ramp(f, a0, a1);
-      for (const m of sh.proc.catchers) m.opacity = op;
+    if (sh.proc && sh.proc.catcher && sh.name === 'module') {
+      const [lo, a0, a1, b0, b1] = TUNE.catcherMod;
+      sh.proc.catcher.value = sh.proc.catcherK * (lerp(1, lo, ramp(f, a0, a1)) + (1 - lo) * ramp(f, b0, b1) * ramp(f, a0, a1));
     }
     if (sh.proc && !sh.proc.lumenSet && (sh.name === 'intro' || sh.name.startsWith('module'))) {
-      sh.proc.lumenSet = true;
+      sh.proc.lumenSet = true;      // after the merge pass made its material copies
       for (const [, M] of sh.mats) if (M.rt && M.name === 'Fibre lumen') M.envMapIntensity = 0;
     }
     if (sh.name === 'tff') {      // the pore mask's contrast (every frame: after the value tracks)
@@ -490,11 +746,13 @@ export default {
         if (b) for (const [off] of b) M.rt.uK.value[off] = +TUNE.tffPore[1];
       }
     }
-    if (sh.proc && sh.proc.housing) {
-      const a = player.value(sh, 'M|Housing PC|CTRL_alpha|out', f);
-      sh.proc.housing.value = a === undefined ? 1 : a;
+    if (sh.name === 'tff') {
+      // the camera's DOF (f/6, focus on the wall) makes circles of confusion of 0.2-0.3 px at the page's canvas sizes:
+      // the player's 32-tap gather blur changed no pixel but cost the iGPU ~9 ms per frame
+      sh.dof = null;
+      poseParticles(sh, f, THREE);
+      return;
     }
-    if (sh.name === 'tff') { poseParticles(sh, f, THREE); return; }
     if (sh.name !== 'ring' || !sh.proc || !sh.proc.U) return;
     const P = sh.proc;
     const fl = player.extra(sh, 'fl', f), fr = player.extra(sh, 'fr', f);

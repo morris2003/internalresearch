@@ -478,6 +478,11 @@ def point_cloud(name, coll, proto, mat=None, n=1):
     """
     me = bpy.data.meshes.new(name)
     me.from_pydata([(0, 0, 0)] * n, [], [])
+    # the material also in the object's slot (the render takes it from Set Material below): the real-time light bake
+    # (tools/rt_light.py) tells lit objects by their slots, and a lit instancer is a mover that casts nothing into the
+    # bake (unlit, its instances froze their shadows and emission into the lightmap at the bake frame)
+    if mat is not None:
+        me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
     gn = ob.modifiers.new('inst', 'NODES')

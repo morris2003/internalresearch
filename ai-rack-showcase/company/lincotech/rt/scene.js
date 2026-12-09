@@ -1,8 +1,16 @@
 // 凌嘉科 (Lincotech) CORONA hero — scene-specific part of the real-time player (company/shared/rt/rt-player.js).
 //
 // The bake (scene.glb / bake.bin / bake.json, written by blender-source/lincotech/blender/export_rt.py through the
-// rt_scene.py adapter) carries the line, the hero package, the board and the via block. This file adds what the
-// bake cannot carry, ported from the scene's own formulas, so it moves continuously at any float frame:
+// rt_scene.py adapter) carries the line, the hero package, the board and the via block, and their DIFFUSE light (bake
+// feature 'baked', blender-source/tools/rt_light.py): Cycles' irradiance in lightmaps (static parts) and an irradiance
+// volume (tray A, the robot arm, the hero films, the lifted can, the via films ...), the process lights (heater, clean /
+// sputter plasmas, CSection / CDepo, VPlasma / VDepo) as layers weighted by their energy tracks, AO, and the shadow-
+// catcher floors' shadows. So the closed chambers, the glass module, the pump bay and the floors get Cycles' own
+// diffuse light and shadow; the shot's lights still give the HIGHLIGHTS (player option bakedSpec 'lights': specular
+// only for lightmap / volume materials, no shadow maps): the per-object light gains below (interior()) now keep the
+// studio highlights out of the closed chambers, and the per-shot environments (ENVS) shape the reflections.
+// This file adds what the bake cannot carry, ported from the scene's own formulas, so it moves continuously at any
+// float frame:
 // - plan(f): the scene's dissolves (scene.py DISSOLVES / dissolve_weights): cross = smootherstep between f0 and f1;
 //   dip = a fades out over the first 62 % while b fades in over the last 62 % (no double exposure), as render_seq.py;
 // - the sputter streaks (particles.py write_streaks / life / envelope; animate_line_fx, closeup.hero_fx,
@@ -11,7 +19,8 @@
 //   sphere's vertices inside the cutter cone are pushed out onto it (flat cap, cutter normal), per float frame;
 // - the via plasma (via.mat_plasma_volume, an emission VOLUME): the emission integrated along the view ray through
 //   the half frustum (analytic chord, density linear in z), added on top;
-// - the world: Lincotech's studio world lights every ray type (strength 1, scene.build_world), not only glossy rays.
+// - the world: Lincotech's studio world lights every ray type (strength 1, scene.build_world), not only glossy rays
+//   (with the bake: only what is lit by neither the lightmap nor the volume).
 // Everything else (materials, CTRL_level / CTRL_cov values, visibility, the trimming positions) comes from the bake.
 
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
@@ -25,17 +34,6 @@ const D = await fetch(new URL('scene-data.json', import.meta.url).href).then((r)
   if (!r.ok) throw new Error('scene-data.json ' + r.status);
   return r.json();
 });
-
-// the line's floor shadow, baked from Cycles' shadow catcher (export_rt.py --line-shadow): one image per line view,
-// alpha = catcher alpha over SHADOW_AREA, first row = -y. Missing images: the VSM proxy catcher below instead.
-const SHADOW_AREA = [-16, 16, -12, 12];
-const SHADOW_IMG = {};
-await Promise.all(['ext', 'cut'].map(async (v) => {
-  try {
-    const r = await fetch(new URL('line-shadow-' + v + '.png', import.meta.url).href);
-    if (r.ok) SHADOW_IMG[v] = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  } catch (e) { /* fallback: VSM catcher */ }
-}));
 
 // ---- particles.py
 function life(f, fOn, T, phase) {
@@ -243,10 +241,14 @@ function plasmaMaterial(THREE, V) {
 }
 
 const LINE_SHOTS = ['ext', 'cut', 'clean', 'cut2', 'ext2'];
+// how much the baked AO occludes the environment reflections (player default 1): half in the close-ups of the
+// metal-clad hero package and the copper via, whose sides near the tape / in the cup mirror lit surroundings in Cycles
+// (measured against the Cycles frames: f130 / f132 / f209 closer at 0.5, the line shots at 1)
+const SO_K = { hero: 0.5, via: 0.5 };
 
-// screen-door fades (depth / shadow passes of fading parts): an integer hash of the pixel (PCG2D, Jarzynski & Olano
-// 2020); sin() of arguments up to ~1e5 bands on GPUs with low-precision sin. Inlined: these shaders do not include
-// the player's GLSL library
+// screen-door fades (the via films' fade-in): an integer hash of the pixel (PCG2D, Jarzynski & Olano 2020); sin() of
+// arguments up to ~1e5 bands on GPUs with low-precision sin. Inlined: these shaders do not include the player's GLSL
+// library
 const SD_HASH = `float rtSdHash() {
   uvec2 v = uvec2(gl_FragCoord.xy) * 1664525u + 1013904223u;
   v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
@@ -267,8 +269,8 @@ const SD_HASH = `float rtSdHash() {
 // (and falls back to k0 x k over f2-f3).
 // the glass veil (envMapIntensity of 'Clear panel', an additive reflection over all behind the glass): in Cycles the
 // dark parts behind the glass (tray A's packages, the slit into chamber 1) stay near black, so it is weak; the view
-// through the glass is the transmission (GLASS_TINT_K below), which keeps the dark parts dark. Per shot: ext2 is a
-// high wide view throughout (more of the glass's mirrored room, measured: veil 1 with transmission 0.65)
+// through the glass is the transmission (glassSpec below), which keeps the dark parts dark. Per shot: ext2 is a high
+// wide view throughout (more of the glass's mirrored room)
 const LM_VEIL = { ext: 0.5, ext2: 1 };
 const LOAD_GLASS = { ground: [0.26, 0.48, 0.58], horizon: 0.5, mats: ['Clear panel'], k: LM_VEIL.ext };
 const LOAD_GLASS2 = { ...LOAD_GLASS, k: LM_VEIL.ext2 };
@@ -378,14 +380,16 @@ function shotEnv(player, THREE, E) {
 }
 
 // ---- the chambers' interiors: in Cycles the closed chamber boxes shadow the studio rig (only the process lights and
-// a little rig light through the open front reach the trays); WebGL has no shadows, so objects inside the chamber row
-// get material copies whose studio-light gain is INTERIOR_K (feature lightMask, M.rt.lightGain). Tray A (tray0) rides
-// from the glass load module into the first chamber (frames 26-36.5): its gain follows its x.
+// a little rig light through the open front reach the trays). Their diffuse light is in the bake; the lights' HIGHLIGHTS
+// are evaluated here without shadows, so objects inside the chamber row get material copies whose studio-light gain
+// is INTERIOR_K (feature lightMask, M.rt.lightGain; with the bake only the [.., specular] half of a gain matters, the
+// diffuse half is kept for the unbaked player). Tray A (tray0) rides from the glass load module into the first
+// chamber (frames 26-36.5): its gain follows its x.
 // The rig lights behind the line (RimCyan, RimViolet, Back: y +7.5 .. +10) are blocked completely by the closed back
 // wall: gain 0 inside. The chamber floors lie in the shadow of the tray above them: the process lights reach them at
 // FLOOR_PROC. The pump bay under the deck is shaded by the deck and the chamber row: its own, milder gains (BAY).
 // Chamber 1 (the load / heat chamber) glows warm in Cycles from heat_light plus five emissive heater rods; emitters
-// do not light anything here, so heat_light is raised for the objects in that chamber (HEAT; the floor at half).
+// give no highlights here, so heat_light is raised for the objects in that chamber (HEAT; the floor at half).
 // The exterior views (ext, ext2) keep the front shell and the cabinet doors on: the chambers and the cabinet are
 // closed boxes there (INTERIOR_K_SHELL, BAY_SHELL_GAIN). Kind 'lmv' (around valve0 between the load module and
 // chamber 1: the entrance door and its guides, the module's right wall and corner post) keeps full light and takes
@@ -483,86 +487,44 @@ function interior(player, sh, THREE) {
   return tray0 ? { tray0, gT0 } : null;
 }
 
-// ---- shadow catchers (LineFloor, close_floor, via_floor): Cycles' catcher alpha = the share of the floor's light
-// that the set blocks. Here: a 0 W shadow-casting spot at the light that dominates that shadow (the floor of the board
-// and of the via block only sees its overhead light, by light linking; the line's floor is lit by the whole rig: its
-// soft skirt hugging the base, a little toward the front, is matched with a distant spot high above and slightly
-// behind the line), a soft VSM map
-// and a shadow-only floor (darkness k). Line shots cast from two boxes
-// (the load module and the cabinet: the shadow is very soft), the board and the via from their own meshes.
-// the line shots: the baked Cycles catcher alpha on a plane (static: the line does not move, the trays stay inside)
-const SHADOW_TEX = {};
-function bakedFloor(sh, THREE, view) {
-  const cob = sh.objects.find((o) => o.js && o.js.catcher);
-  if (!cob || !SHADOW_IMG[view]) return null;
-  let tex = SHADOW_TEX[view];
-  if (!tex) {
-    tex = SHADOW_TEX[view] = new THREE.Texture(SHADOW_IMG[view]);
-    tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
-  }
-  sh.scene.updateMatrixWorld(true);
-  const [x0, x1, y0, y1] = SHADOW_AREA;
-  const mat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, depthWrite: false });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat);
-  floor.position.setFromMatrixPosition(cob.node.matrixWorld);
-  floor.position.x = (x0 + x1) / 2; floor.position.y = (y0 + y1) / 2;
-  floor.renderOrder = -1; floor.frustumCulled = false;
-  sh.scene.add(floor);
-  return floor;
-}
-
-const CATCHERS = {
-  line: { pos: [-0.5, 14.0, 40.0], size: 60, k: 0.6, radius: 22, map: 256, angle: 0.2, proxy: [[[-6.3, -0.66, 0.0], [-4.5, 0.66, 2.9]], [[-4.5, -0.6, 0.0], [5.4, 0.6, 1.9]]] },
-  board: { light: 'CTop', size: 14, k: 0.75, radius: 8, map: 256, angle: 0.75 },      // Cycles: CTop is a 4 x 1.4 m area light, a soft shadow close under the board
-  via: { light: 'VTop', size: 8, k: 0.6, radius: 14, map: 256, angle: 0.5 },      // a soft contact shadow fading out from the base
-};
-
-function catcher(player, sh, THREE, C) {
-  const cob = sh.objects.find((o) => o.js && o.js.catcher);
-  const lob = C.light ? sh.byName.get(C.light) : null;
-  if (!cob || (C.light && !lob)) return null;
+// ---- the stamped can's shadow (board): the can lifts 1.05 m (142-152) and fades out (151-156); as a mover it is left
+// out of the bake's shadows (a baked one would stay frozen on the floor), but in Cycles it throws a broad soft shadow
+// from CTop (4 x 1.4 m overhead) onto the floor in front of the board while it hangs up there. Here: a 0 W
+// shadow-casting spot at CTop with the can's meshes as the only casters (their depth fades with the can's CTRL_alpha
+// by screen door, blurred by the soft VSM map), and a shadow-only plane at the floor; the map is rendered only when
+// the can moves (poseShot). The board's own contact shadow is the baked catcher's.
+const CAN_SHADOW = { light: 'CTop', size: 14, k: 0.75, radius: 8, map: 256, angle: 0.75 };
+function canShadow(player, sh, THREE) {
+  const C = CAN_SHADOW, cob = sh.objects.find((o) => o.js && o.js.catcher), lob = sh.byName.get(C.light), can = sh.byName.get('can');
+  if (!cob || !lob || !can) return null;
   sh.scene.updateMatrixWorld(true);
   const fp = new THREE.Vector3().setFromMatrixPosition(cob.node.matrixWorld);
-  const mat = new THREE.ShadowMaterial({ color: 0x000000, opacity: C.k, transparent: true, depthWrite: false });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(C.size, C.size), mat);
-  floor.position.copy(fp); floor.receiveShadow = true; floor.renderOrder = -1; floor.frustumCulled = false;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(C.size, C.size), new THREE.ShadowMaterial({ color: 0x000000, opacity: C.k, transparent: true, depthWrite: false }));
+  floor.position.copy(fp); floor.position.z += 0.001; floor.receiveShadow = true; floor.renderOrder = -1; floor.frustumCulled = false;
   sh.scene.add(floor);
-  // aim at the floor's centre (each catcher floor is centred under its set); several spots (C.spots): the floor
-  // darkens by k * (1 - product of the spots' masks), each mask softened to 1 - w * (1 - shadow) (shadow.intensity)
   const tgt = new THREE.Object3D(); tgt.position.copy(fp);
   sh.scene.add(tgt);
-  const spots = (C.spots || [{ pos: C.pos, angle: C.angle, radius: C.radius }]).map((S) => {
-    const lp = lob ? new THREE.Vector3().setFromMatrixPosition(lob.node.matrixWorld) : new THREE.Vector3(...S.pos);
-    const spot = new THREE.SpotLight(0xffffff, 0, 0, S.angle, 0, 2);
-    spot.position.copy(lp); spot.target = tgt; spot.castShadow = true;
-    spot.shadow.mapSize.set(C.map, C.map); spot.shadow.radius = S.radius;
-    spot.shadow.blurSamples = player.tier === 'high' ? 16 : 8; spot.shadow.bias = -0.0005;
-    spot.shadow.intensity = S.w === undefined ? 1 : S.w;          // this spot's share of the floor's light
-    const d = lp.distanceTo(tgt.position);
-    spot.shadow.camera.near = d * 0.3; spot.shadow.camera.far = d * 2;
-    sh.scene.add(spot);
-    return spot;
-  });
-  if (C.proxy) {
-    const pm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    for (const [lo, hi] of C.proxy) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), pm);
-      m.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
-      m.castShadow = true; m.renderOrder = -2;
-      sh.scene.add(m);
-    }
-  } else {
-    for (const o of sh.objects) {
-      if (!o.js || o.js.type !== 'MESH' || o.js.catcher || (o.js.ray && o.js.ray.visible_shadow === false)) continue;
-      for (const m of o.meshes) m.castShadow = true;
-    }
-    sh.castAll = true;           // merged meshes (made after setupShot) cast too: set on the first pose
-  }
+  const lp = new THREE.Vector3().setFromMatrixPosition(lob.node.matrixWorld);
+  const spot = new THREE.SpotLight(0xffffff, 0, 0, C.angle, 0, 2);
+  spot.position.copy(lp); spot.target = tgt; spot.castShadow = true;
+  spot.shadow.mapSize.set(C.map, C.map); spot.shadow.radius = C.radius;
+  spot.shadow.blurSamples = player.tier === 'high' ? 16 : 8; spot.shadow.bias = -0.0005;
+  const d = lp.distanceTo(tgt.position);
+  spot.shadow.camera.near = d * 0.3; spot.shadow.camera.far = d * 2;
+  sh.scene.add(spot);
+  const uFade = { value: 1 };
+  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  dm.onBeforeCompile = (s) => {
+    s.uniforms.uFade = uFade;
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uFade;\n' + SD_HASH + 'void main() {\n  if (rtSdHash() >= uFade) discard;');
+  };
+  dm.customProgramCacheKey = () => 'lt-can-fade-depth';
+  can.node.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.customDepthMaterial = dm; } });
+  can.noMerge = true;
   player.renderer.shadowMap.enabled = true;
   player.renderer.shadowMap.type = THREE.VSMShadowMap;
-  // the catcher maps are rendered (and blurred) only when their casters changed (poseShot: shadowKey), not per frame
-  player.renderer.shadowMap.autoUpdate = false;
-  return { floor, spots, key: null };
+  player.renderer.shadowMap.autoUpdate = false;      // rendered (and blurred) only when the can moved
+  return { floor, spot, fade: uFade, key: null };
 }
 
 // ---- sub-pixel noise on the line's steel / powder-white / chamber surfaces: a roughness variation (Map Range on a
@@ -570,16 +532,37 @@ function catcher(player, sh, THREE, C) {
 // Cycles averages them away, per-pixel shading (and the dFdx bump) aliases into salt-and-pepper grain. Flattened
 // in the material constants (uK) of every copy: bump strength 0, roughness = the mean of the Map Range's output range.
 const NOISY = ['Powder white', 'Brushed stainless', 'Brushed stainless vertical', 'Valve body', 'Chamber interior'];
+// Every Noise Texture of this scene (common.noise_rough) only drives such a roughness variation (Map Range from 0.3 ..
+// 0.7) or a bump: the flattened ones above and the faint ones of the targets, the hero / via films, the mould's
+// sub-pixel speckle, the can and the via pad (variation +-0.012 .. 0.05). A Noise Texture is an fBm of 6 Perlin
+// octaves per pixel (rt-graph.js rtNoiseTex), the main cost of these materials (hero: ~20 of 32 ms per frame at 2x
+// density on an integrated GPU): in these materials it is a constant 0.5 = the middle of the Map Range (the mean
+// roughness, as the uK flattening), and a constant height bumps nothing. The Voronoi filler dots of the via's resin
+// stay (a visible pattern).
+const NOISE_FLAT = [...NOISY, 'SUS target', 'Copper target', 'Hero mould', 'Film SUS seed', 'Film Cu', 'Film SUS cap',
+  'Shield can', 'Via pad copper', 'Film Ti', 'Film Cu seed'];
+const NOISE_FN = 'vec3 rtNoiseFlat(vec3 p, float s, float d, float r, float l, float x, out float fac) { fac = 0.5; return vec3(0.5); }\n';
 
 function flatten(sh) {
   for (const [, M] of sh.mats) {
-    if (!M.rt || !M.rt.compiled || !NOISY.includes(M.name)) continue;
-    const b = M.rt.compiled.bind, K = M.rt.uK.value, pre = 'M|' + M.name + '|';
-    const at = (k) => (b[pre + k] || [])[0];
-    const bs = at('Bump|Strength');
-    if (bs) K[bs[0]] = 0;
-    const lo = at('Map Range|To Min'), hi = at('Map Range|To Max');
-    if (lo && hi) { const m = (K[lo[0]] + K[hi[0]]) / 2; K[lo[0]] = m; K[hi[0]] = m; }
+    if (!M.rt || !M.rt.compiled || !NOISE_FLAT.includes(M.name)) continue;
+    if (NOISY.includes(M.name)) {
+      const b = M.rt.compiled.bind, K = M.rt.uK.value, pre = 'M|' + M.name + '|';
+      const at = (k) => (b[pre + k] || [])[0];
+      const bs = at('Bump|Strength');
+      if (bs) K[bs[0]] = 0;
+      const lo = at('Map Range|To Min'), hi = at('Map Range|To Max');
+      if (lo && hi) { const m = (K[lo[0]] + K[hi[0]]) / 2; K[lo[0]] = m; K[hi[0]] = m; }
+    }
+    const fn = M.rt.compiled.fn;
+    if (!fn || !fn.includes('rtNoiseTex(')) continue;
+    const prev = M.onBeforeCompile, prevKey = M.customProgramCacheKey;
+    M.onBeforeCompile = (sd, r) => {
+      prev.call(M, sd, r);
+      if (sd.fragmentShader.includes(fn)) sd.fragmentShader = sd.fragmentShader.replace(fn, NOISE_FN + fn.split('rtNoiseTex(').join('rtNoiseFlat('));
+    };
+    M.customProgramCacheKey = () => prevKey.call(M) + '|nflat';
+    M.needsUpdate = true;
   }
 }
 
@@ -603,6 +586,7 @@ function exteriorFaces(sh, gains) {
         .replace('void main() {', `void main() {\n  float rtExtF = step( ${Z_EXT.toFixed(4)}, rtWPos.z );`);
     };
     M.customProgramCacheKey = () => prevKey.call(M) + '|ext';
+    M.rt.ltFaces = true; M.rt.maskSkip = false;
     M.needsUpdate = true;
   }
 }
@@ -627,6 +611,7 @@ function vlvFaces(sh, gain) {
         .replace('void main() {', `void main() {\n  ${VLV_OPEN}`);
     };
     M.customProgramCacheKey = () => prevKey.call(M) + '|vlv';
+    M.rt.ltFaces = true; M.rt.maskSkip = false;
     M.needsUpdate = true;
   }
 }
@@ -695,61 +680,70 @@ void main() {`);
   return fades;
 }
 
-// the load module's glass: Cycles' view through it (step 02 push-in, f22-45) is darker than the straight Transparent
-// BSDF tint gives here (Cycles also dims the light that reaches the inside through the same glass, which has no
-// shadow rays here): the tint scaled by GLASS_TINT_K, every copy, line views from outside (ext, ext2). With the weak
-// veil (LM_VEIL; round 1: 0.6 under a strong grey veil that lifted the black slot and packages to mid grey)
-const GLASS_TINT_K = { ext: 0.7, ext2: 0.65 };
-// the section cap on valve0's front (x -4.56 .. -4.44, y -0.50) stands outside the module, lit by the rig directly,
-// and is seen through the module's front glass from the step 02 cameras: Cycles shows it there through the plain tint
-// (light brushed grey, f26-41), so where its view ray crosses that glass (lm_glass, y -0.632, x -6.26 .. -4.54,
-// z 1.0 .. 2.28) its light is divided by the shot's GLASS_TINT_K
-const GLASS_FRONT = { y: -0.632, x0: -6.26, x1: -4.54, z0: 1.0, z1: 2.28 };
-// (and chamber 1's front edge beside it, 'Brushed stainless vertical': the same view through the same glass)
-const GLASS_OUT = ['Section face', 'Brushed stainless vertical'];
-const FRAG_OUT = 'gl_FragColor = vec4(outgoingLight, rtA);';
-// the module's back wall seen through the glass (step 02): Cycles shows it blue-grey, darker toward the roof (the FFU
-// shades its top from the overhead light; the rig's light reaches it through the tinted glass): its light times
-// BACK_TINT (the glass tint per channel over its mean, squared: in and out) and BACK_TOP at the top
-const BACK_TINT = [0.846, 0.893, 0.912].map((c) => (c / 0.8837) ** 2);
-const BACK_TOP = [0.8, 1.5, 2.2];
-function glassTint(sh) {
-  const T = GLASS_TINT_K[sh.name];
+// the load module's glass (front pane y -0.632, left pane x -6.293: line.py _load_module) in the line views from
+// outside (ext, ext2). The view through it is its own transmission tint; the light that reaches the inside through it
+// is dimmed in the bake (Cycles' own transparent shadows): the earlier hand-made darkening of everything behind the
+// glass (tint x 0.6-0.7, the back wall's tint and roof gradient, the lifted section cap) is gone. The HIGHLIGHTS and
+// reflections inside the module are not baked: the studio lights and the world they mirror stand outside the glass,
+// so where a module object's view ray crosses a pane its specular light (rect-light highlights and environment) is
+// times GLASS_SPEC_K (Cycles: the brushed valve face, rollers and robot behind the glass, f22-45)
+const GLASS_SPEC_K = 0.7;           // (0.5 / 0.85: f22-45 and f174 further from Cycles)
+const GLASS_PANES = [{ y: -0.632, x0: -6.26, x1: -4.54, z0: 1.0, z1: 2.28 }, { x: -6.293, y0: -0.61, y1: 0.61, z0: 1.0, z1: 2.28 }];
+const GLASS_KINDS = ['lm', 'lmv', 'vlv', 't0'];        // interior() kinds in and around the module
+const SPEC_END = 'reflectedLight.directSpecular *= rtLightK;';     // rt-player.js: before lights_fragment_end (radiance)
+function glassSpec(sh, kindOf) {
+  const f = (v) => v.toFixed(4), [F, L] = GLASS_PANES;
   for (const [, M] of sh.mats) {
-    if (!M.rt || !M.rt.lit || M.name !== 'Back panel grey' || !M.rt.lightGain) continue;
-    const prev = M.onBeforeCompile, prevKey = M.customProgramCacheKey, f = (v) => v.toFixed(4);
-    M.onBeforeCompile = (sd, r) => {
-      prev.call(M, sd, r);
-      if (!sd.fragmentShader.includes(FRAG_OUT)) return;
-      sd.fragmentShader = sd.fragmentShader.replace(FRAG_OUT, `outgoingLight *= vec3(${BACK_TINT.map(f).join(', ')}) * mix(1.0, ${f(BACK_TOP[0])}, smoothstep(${f(BACK_TOP[1])}, ${f(BACK_TOP[2])}, rtWPos.z));
-  ${FRAG_OUT}`);
-    };
-    M.customProgramCacheKey = () => prevKey.call(M) + '|back';
-    M.needsUpdate = true;
-  }
-  for (const [, M] of sh.mats) {
-    if (M.name !== 'Clear panel' || !M.rt) continue;
-    for (const [off, n] of M.rt.bind['M|Clear panel|Transparent BSDF|Color'] || []) for (let c = 0; c < n; c++) M.rt.uK.value[off + c] *= T;
-  }
-  const G = GLASS_FRONT, f = (v) => v.toFixed(4);
-  for (const [, M] of sh.mats) {
-    if (!M.rt || !M.rt.lit || !GLASS_OUT.includes(M.name)) continue;
+    if (!M.rt || !M.rt.lit || !GLASS_KINDS.includes(kindOf(M))) continue;
     const prev = M.onBeforeCompile, prevKey = M.customProgramCacheKey;
     M.onBeforeCompile = (sd, r) => {
       prev.call(M, sd, r);
-      if (!sd.fragmentShader.includes(FRAG_OUT)) return;
-      sd.fragmentShader = sd.fragmentShader.replace(FRAG_OUT, `{ vec3 d = cameraPosition - rtWPos; float t = d.y < -1e-4 ? (${f(G.y)} - rtWPos.y) / d.y : -1.0;
-  vec3 g = rtWPos + d * t;
-  float k = (t > 0.0 && t < 1.0 && g.x > ${f(G.x0)} && g.x < ${f(G.x1)} && g.z > ${f(G.z0)} && g.z < ${f(G.z1)}) ? ${f(1 / T)} : 1.0;
-  outgoingLight *= k; }
-  ${FRAG_OUT}`);
+      if (!sd.fragmentShader.includes(SPEC_END)) return;
+      sd.fragmentShader = sd.fragmentShader.replace(SPEC_END, `${SPEC_END}
+  { vec3 d = cameraPosition - rtWPos; float t = d.y < -1e-4 ? (${f(F.y)} - rtWPos.y) / d.y : -1.0; vec3 g = rtWPos + d * t;
+    bool hit = t > 0.0 && t < 1.0 && g.x > ${f(F.x0)} && g.x < ${f(F.x1)} && g.z > ${f(F.z0)} && g.z < ${f(F.z1)};
+    t = d.x < -1e-4 ? (${f(L.x)} - rtWPos.x) / d.x : -1.0; g = rtWPos + d * t;
+    hit = hit || (t > 0.0 && t < 1.0 && g.y > ${f(L.y0)} && g.y < ${f(L.y1)} && g.z > ${f(L.z0)} && g.z < ${f(L.z1)});
+    float k = hit ? ${f(GLASS_SPEC_K)} : 1.0; reflectedLight.directSpecular *= k; radiance *= k; }`);
     };
-    M.customProgramCacheKey = () => prevKey.call(M) + '|glass-out' + T;
+    M.customProgramCacheKey = () => prevKey.call(M) + '|glass-spec';
     M.needsUpdate = true;
   }
 }
 
+// ---- the highlight pass per shot (the bake has every light's diffuse light): a light is left out (0 W: the player's
+// baked shaders skip dark rect lights) where its highlights cannot be seen or move the frame away from Cycles
+// (measured: every light off in turn, mean |RGB| change of the real-time frame and of its difference to the Cycles
+// frame over 4-9 frames per shot; each rect light costs ~3-6 ms per frame at 2x density on an integrated GPU):
+// - ext / ext2: the process lights inside the closed chambers (front shell on: no change at all); the load module's
+//   ceiling light, the TopStrip and the rims add highlights on the module's metal behind the glass and on the steel
+//   tops that Cycles does not show (f26-40: -0.1 .. -0.6 each, never better elsewhere)
+// - cut: the rims (RimViolet -0.1 .. -0.4 on the chamber tops, f50-66), the module light (out of frame)
+// - clean (close on the clean chamber): the key, fill and top light, the boosted clean light (-0.6 .. -0.7: a hot
+//   reflection on the tray Cycles does not have) and the other chambers' process lights; the rig's Back, rims and the
+//   CutFill (the chamber's walls and rollers) stay
+// - cut2: the TopStrip, RimViolet, the module light, the clean and SUS1 lights (f75-108)
+// (lights that help alone but not together were tried and kept: ext's Back, cut2's Key and RimCyan, cut's process
+// lights: each made f10-45 / f76-100 / f50-66 worse when left out with the others)
+// - hero: CKey (no visible change); board: CTop (-0.1 .. -0.2), CKey (no visible change); the via keeps all
+const LIGHT_OFF = {
+  ext: ['clean_light', 'sus1_plight', 'cu_plight', 'sus2_plight', 'lm_light', 'TopStrip', 'RimCyan', 'RimViolet'],
+  ext2: ['clean_light', 'sus1_plight', 'cu_plight', 'sus2_plight', 'lm_light', 'TopStrip', 'RimCyan'],
+  cut: ['RimCyan', 'RimViolet', 'lm_light'],
+  clean: ['Key', 'Fill', 'TopStrip', 'lm_light', 'clean_light', 'sus1_plight', 'cu_plight', 'sus2_plight'],
+  cut2: ['TopStrip', 'RimViolet', 'lm_light', 'clean_light', 'sus1_plight'],
+  hero: ['CKey'], board: ['CTop', 'CKey'],
+};
+// per material: the load module's glass shows the Fill's highlight (f26-40), never the Key's (same test, the glass's
+// highlights only): the Key is skipped on its two full-screen layers (maskSkip)
+const GLASS_GAIN = new Map([['Key', [1, 0]]]);
+
 export default {
+  // a rect light whose mask (light linking, ray visibility, the interior gains) is 0 for a material is not evaluated
+  // for it (player option); not for the copies whose faces lift the mask per fragment (exteriorFaces, vlvFaces: their
+  // M.rt.maskSkip = false)
+  maskSkip: true,
+  lightsOff: LIGHT_OFF,           // per shot: 0 W in every frame and left out of the light padding (player option)
   shareObjAttrs: true,            // the 360 line packages: one material copy per coating state (merged draw calls)
   // lights padded only within the line shots (13 rect lights) and within the close-ups (hero 7 / board 5 / via 8 rect
   // + 1 point): programs stay shared inside each group, the close-ups evaluate 8 rect lights per fragment instead of
@@ -794,32 +788,16 @@ export default {
       return st;
     };
     sh.proc = {};
+    if (sh.bk && SO_K[sh.name] !== undefined) sh.bk.soK.value = SO_K[sh.name];
+    if (sh.name === 'ext' || sh.name === 'ext2') for (const [, M] of sh.mats) if (M.name === 'Clear panel' && M.rt && M.rt.lmask && !M.rt.lightGain) M.rt.lightGain = GLASS_GAIN;
     if (ENVS[sh.name]) sh.proc.env = { list: ENVS[sh.name].map((E) => ({ tex: envTex(player, THREE, E), mats: E.mats, kinds: E.kinds, k: E.k, kMat: E.kMat, fade: E.fade })), set: false };
     if (LINE_SHOTS.includes(sh.name)) {
       sh.proc.atoms = mk('cu_atoms', D.line.atoms.length);
       sh.proc.ions = mk('ar_ions', D.line.ions.length);
       sh.proc.interior = interior(player, sh, THREE);
-      if (sh.name !== 'clean') {   // clean view: no floor
-        const view = sh.name.startsWith('cut') ? 'cut' : 'ext';
-        sh.proc.floor = bakedFloor(sh, THREE, view);
-        if (!sh.proc.floor) sh.proc.catcher = catcher(player, sh, THREE, CATCHERS.line);
-      }
+      // (the floors' shadows: the baked shadow-catcher textures, rt-player.js _makeBakedCatchers)
     } else if (sh.name === 'board') {
-      sh.proc.catcher = catcher(player, sh, THREE, CATCHERS.board);
-      // the stamped can fades out (CTRL_alpha 151-156) and is hidden at the end: its shadow fades with it (screen-door
-      // depth, blurred by the soft VSM map) instead of vanishing at once
-      const can = sh.byName.get('can');
-      if (can && sh.proc.catcher) {
-        const uFade = { value: 1 };
-        const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-        dm.onBeforeCompile = (s) => {
-          s.uniforms.uFade = uFade;
-          s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uFade;\n' + SD_HASH + 'void main() {\n  if (rtSdHash() >= uFade) discard;');
-        };
-        dm.customProgramCacheKey = () => 'lt-can-fade-depth';
-        can.node.traverse((o) => { if (o.isMesh) o.customDepthMaterial = dm; });
-        sh.proc.canFade = uFade;
-      }
+      sh.proc.canShadow = canShadow(player, sh, THREE);
     } else if (sh.name === 'hero') {
       sh.proc.sus = mk('hero_sus_atoms', D.hero.atoms.length);
       sh.proc.cu = mk('hero_cu_atoms', D.hero.atoms.length);
@@ -846,7 +824,6 @@ export default {
         pob.noMerge = true;
         sh.proc.plasma = m;
       }
-      sh.proc.catcher = catcher(player, sh, THREE, CATCHERS.via);
       sh.proc.viaFilms = true;      // poseShot: depth bias + copper light gains on the film materials (all copies)
     }
   },
@@ -854,9 +831,9 @@ export default {
   poseShot(player, sh, f) {
     const P = sh.proc;
     if (!P) return;
+    const kindOf = (M) => (P.kinds && M.rt.lightGain && P.kinds.get(M.rt.lightGain)) || '';
     if (P.env && !P.env.set) {    // after the merge pass made its material copies
       P.env.set = true;
-      const kindOf = (M) => (P.kinds && M.rt.lightGain && P.kinds.get(M.rt.lightGain)) || '';
       for (const [, M] of sh.mats) {
         if (!M.rt || !M.rt.lit || !M.envMap) continue;
         const E = P.env.list.find((e) => (!e.mats || e.mats.includes(M.name)) && (!e.kinds || e.kinds.includes(kindOf(M))));
@@ -871,15 +848,11 @@ export default {
     }
     if (!P.flat) {                // once per shot, after the merge pass: sub-pixel noise flattened (all copies)
       P.flat = true;
-      if (sh.name === 'ext' || sh.name === 'ext2') glassTint(sh);
+      if (sh.name === 'ext' || sh.name === 'ext2') glassSpec(sh, kindOf);
       flatten(sh);
       if (P.extGains) exteriorFaces(sh, P.extGains);
       if (P.vlvGain) vlvFaces(sh, P.vlvGain);
       if (P.viaFilms) P.filmFades = viaFilms(sh);
-    }
-    if (sh.castAll) {             // merged static meshes cast shadows too (the board, the via block)
-      sh.castAll = false;
-      sh.scene.traverse((o) => { if (o.isMesh && o.name.startsWith('merged:')) o.castShadow = true; });
     }
     if (P.interior) {             // tray A: load-module light (LM_GAIN) while it waits there, chamber light once inside
       const x = P.interior.tray0.node.position.x, s = smooth((x - TRAY0_IN[0]) / (TRAY0_IN[1] - TRAY0_IN[0]));
@@ -897,16 +870,14 @@ export default {
       if (P.sus) P.sus.write(st);
       if (P.cu) P.cu.write(st);
     }
-    if (P.catcher) {             // shadow map state: the board's can lifts and fades 141.5-157; everything else is still
-      const key = sh.name === 'board' ? Math.min(157, Math.max(141.5, f)).toFixed(3) : 'still';
-      if (key !== P.catcher.key || P.catcher.spots.some((sp) => !sp.shadow.map)) { P.catcher.key = key; player.renderer.shadowMap.needsUpdate = true; }
-    }
     if (P.env && P.env.fades) for (const { M, k, fade } of P.env.fades) M.envMapIntensity = k * lerp(fade[2] || 0, 1, ramp(f, fade[0], fade[1]) * (fade[3] === undefined ? 1 : 1 - ramp(f, fade[3], fade[4])));
-    if (P.env && P.env.can) { const k = lerp(CAN_ENV[0], CAN_ENV[1], ramp(f, CAN_LIFT[0], CAN_LIFT[1])); for (const M of P.env.can) M.envMapIntensity = k; }
-    if (P.canFade) {
-      const a = player.value(sh, 'M|Shield can|CTRL_alpha|out', f);
-      P.canFade.value = a === undefined ? 1 : a;
+    if (P.canShadow) {           // the can's shadow map: only when it moved or faded (141.5-157), or after a context reset
+      const a = player.value(sh, 'M|Shield can|CTRL_alpha|out', f), cs = P.canShadow;
+      cs.fade.value = a === undefined ? 1 : a;
+      const key = Math.min(157, Math.max(141.5, f)).toFixed(3) + '|' + cs.fade.value.toFixed(3);
+      if (key !== cs.key || !cs.spot.shadow.map) { cs.key = key; player.renderer.shadowMap.needsUpdate = true; }
     }
+    if (P.env && P.env.can) { const k = lerp(CAN_ENV[0], CAN_ENV[1], ramp(f, CAN_LIFT[0], CAN_LIFT[1])); for (const M of P.env.can) M.envMapIntensity = k; }
     if (sh.name === 'via') {
       const V = D.via, T = V.T;
       for (const { fade, t0 } of P.filmFades || []) fade.value = smooth((f - t0) / FILM_FADE);

@@ -80,6 +80,9 @@ class GlbWriter:
         self.mesh_keys = {}
         self.attr_u8 = False        # config 'attr_u8': _attr_* with every value in [0, 1] as normalized u8 VEC4
         self.view_keys = {}         # (sha1 of the bytes, byteStride, target) -> bufferView: identical data written once
+        self.dedupe_pos = False     # config 'dedupe_pos': quantized positions share views like the other attributes
+        self.json_f32 = False       # config 'json_f32': JSON floats written as their shortest float32 form
+        self.prim_u16 = False       # config 'prim_u16' (True | 'split'): 16-bit indices for big meshes (_u16_parts)
 
     def _mesh_key(self, name, geo, extras, quant):
         import hashlib
@@ -154,6 +157,68 @@ class GlbWriter:
         self.accessors.append(acc)
         return len(self.accessors) - 1
 
+    def _u16_parts(self, geo):
+        """config 'prim_u16' (a mesh of >= 65536 vertices, which needs 32-bit indices): [(material, triangles)] parts of
+        < 65536 distinct vertices each, one primitive per part: each material group on its own; with 'split' a group
+        still too big is cut into runs of consecutive triangles (several primitives with the same material: scene.js
+        code that takes only an object's meshes[0] must loop over its meshes). None = nothing to gain."""
+        parts = []
+        for mat, idx in geo['groups']:
+            idx = np.asarray(idx).reshape(-1, 3)
+            if len(np.unique(idx)) < 65536:
+                parts.append((mat, idx))
+                continue
+            if self.prim_u16 != 'split':
+                return None
+            # triangles in Morton order of their centres first: compact runs share few vertices with each other
+            cen = np.asarray(geo['pos'], np.float64)[idx].mean(axis=1)
+            lo3, hi3 = cen.min(axis=0), cen.max(axis=0)
+            cq = np.clip((cen - lo3) / np.maximum(hi3 - lo3, 1e-12) * 1023.0, 0, 1023).astype(np.uint64)
+            code = np.zeros(len(idx), np.uint64)
+            for ax in range(3):
+                x = cq[:, ax]
+                x = (x | (x << np.uint64(16))) & np.uint64(0x30000ff)
+                x = (x | (x << np.uint64(8))) & np.uint64(0x300f00f)
+                x = (x | (x << np.uint64(4))) & np.uint64(0x30c30c3)
+                x = (x | (x << np.uint64(2))) & np.uint64(0x9249249)
+                code |= x << np.uint64(ax)
+            idx = idx[np.argsort(code, kind='stable')]
+            k0 = 0
+            while k0 < len(idx):
+                lo, hi = k0 + 1, len(idx)              # longest run from k0 that fits (binary search)
+                while lo < hi:
+                    mid = (lo + hi + 1) // 2
+                    if len(np.unique(idx[k0:mid])) < 65536:
+                        lo = mid
+                    else:
+                        hi = mid - 1
+                parts.append((mat, idx[k0:lo]))
+                k0 = lo
+        return parts if len(parts) > 1 else None
+
+    def _mesh_parts(self, name, geo, extras, quant, parts):
+        """One glTF mesh whose primitives each hold only their own vertices (16-bit indices), quantized in the whole
+        mesh's box (one 'dq' for all); GLTFLoader builds the same Group of primitive meshes as for any multi-material
+        mesh. Returns the mesh index."""
+        P = geo['pos'].astype(np.float64)
+        box = (P.min(axis=0), P.max(axis=0))
+        share, self.share = self.share, False
+        first = len(self.meshes)
+        for mat, idx in parts:
+            u, inv = np.unique(idx, return_inverse=True)
+            sub = {'pos': geo['pos'][u], 'nrm': geo['nrm'][u], 'uvs': {k: np.asarray(v)[u] for k, v in geo['uvs'].items()},
+                   'gen': None if geo.get('gen') is None else geo['gen'][u], 'groups': [(mat, inv.reshape(-1, 3))],
+                   '_box': box}
+            if geo.get('attrs'):
+                sub['attrs'] = {k: np.asarray(v)[u] for k, v in geo['attrs'].items()}
+            self.mesh(name, sub, extras, quant)
+        self.share = share
+        m = self.meshes[first]
+        for mm in self.meshes[first + 1:]:
+            m['primitives'] += mm['primitives']
+        del self.meshes[first + 1:]
+        return first
+
     def mesh(self, name, geo, extras=None, quant=True):
         """geo: dict pos (n,3) f32, nrm (n,3) f32, uvs {name: (n,2)}, gen (n,3) or None, groups [(mat, idx (m,3))].
         quant: positions as normalized int16 in the mesh's box (KHR_mesh_quantization); the de-quantisation
@@ -161,20 +226,39 @@ class GlbWriter:
         mkey = self._mesh_key(name, geo, extras, quant) if self.share else None
         if mkey is not None and mkey in self.mesh_keys:
             return self.mesh_keys[mkey]
+        parts = self._u16_parts(geo) if (self.prim_u16 and geo['pos'].shape[0] >= 65536 and
+                                         not {'dyn', 'proto'} & set(extras or {})) else None
+        if parts:
+            mi = self._mesh_parts(name, geo, extras, quant, parts)
+            if mkey is not None:
+                self.mesh_keys[mkey] = mi
+            return mi
         n = geo['pos'].shape[0]
         ex = {}
         if quant:
             P = geo['pos'].astype(np.float64)
-            lo, hi = P.min(axis=0), P.max(axis=0)
+            # '_box' (_mesh_parts): the whole mesh's box, so every primitive shares the mesh's 'dq'
+            lo, hi = geo['_box'] if geo.get('_box') is not None else (P.min(axis=0), P.max(axis=0))
             c = (lo + hi) / 2
             h = np.maximum((hi - lo) / 2, 1e-9)
             q = np.clip(np.round((P - c) / h * 32767.0), -32767, 32767).astype(np.int16)
             q4 = np.zeros((n, 4), np.int16)
             q4[:, :3] = q
-            off = self.blob.size
-            self.blob.add(q4, np.int16)
-            self.views.append({'buffer': 0, 'byteOffset': off, 'byteLength': int(q4.nbytes), 'byteStride': 8, 'target': 34962})
-            self.accessors.append({'bufferView': len(self.views) - 1, 'componentType': 5122, 'count': int(n), 'type': 'VEC3',
+            # config 'dedupe_pos': byte-identical quantized positions (the same model in several shots, linked
+            # duplicates with the same lightmap seams) share one bufferView, as accessor() does for the rest
+            vkey = None
+            if self.dedupe_pos:
+                import hashlib
+                vkey = (hashlib.sha1(q4.tobytes()).hexdigest(), 8, 34962)
+            vi = self.view_keys.get(vkey) if vkey else None
+            if vi is None:
+                off = self.blob.size
+                self.blob.add(q4, np.int16)
+                self.views.append({'buffer': 0, 'byteOffset': off, 'byteLength': int(q4.nbytes), 'byteStride': 8, 'target': 34962})
+                vi = len(self.views) - 1
+                if vkey:
+                    self.view_keys[vkey] = vi
+            self.accessors.append({'bufferView': vi, 'componentType': 5122, 'count': int(n), 'type': 'VEC3',
                                    'normalized': True, 'min': [int(x) for x in q.min(axis=0)],
                                    'max': [int(x) for x in q.max(axis=0)]})     # raw integers (glTF: bounds of a
             # normalized accessor are in the stored component type; three de-normalises them itself)
@@ -186,7 +270,13 @@ class GlbWriter:
         attrs['NORMAL'] = self.accessor(nq, 5120, 'VEC3', normalized=True, target=34962)
         self.quant = True
         for i, (uvn, uv) in enumerate(geo['uvs'].items()):
-            attrs['TEXCOORD_%d' % i] = self.accessor(uv, 5126, 'VEC2', target=34962)
+            if uvn == 'rtLM' and float(np.min(uv)) >= 0.0 and float(np.max(uv)) <= 1.0:
+                # baked lightmap UVs (0..1): normalized unsigned short (KHR_mesh_quantization), half the bytes; the
+                # shadow-catcher floors' UVs reach outside 0..1 (their texture covers only the casters' footprint): float
+                attrs['TEXCOORD_%d' % i] = self.accessor(np.clip(np.round(np.asarray(uv) * 65535.0), 0, 65535), 5123,
+                                                         'VEC2', normalized=True, target=34962)
+            else:
+                attrs['TEXCOORD_%d' % i] = self.accessor(uv, 5126, 'VEC2', target=34962)
         if geo.get('gen') is not None:
             attrs['_GENERATED'] = self.accessor(geo['gen'], 5126, 'VEC3', target=34962)
         for an, arr in (geo.get('attrs') or {}).items():      # material-read attributes: (x, y, z, alpha) float
@@ -240,6 +330,18 @@ class GlbWriter:
             gl['images'] = self.images
             gl['samplers'] = [{}]
             gl['textures'] = [{'source': i, 'sampler': 0} for i in range(len(self.images))]
+        if self.json_f32:
+            # node transforms, 'dq', accessor bounds are float32 on the GPU anyway: 0.04999999701976776 -> 0.05
+            # (the same float32; ~8 % of the JSON chunk)
+            def f32(o):
+                if isinstance(o, float):
+                    return float(str(np.float32(o)))
+                if isinstance(o, dict):
+                    return {k: f32(v) for k, v in o.items()}
+                if isinstance(o, list):
+                    return [f32(v) for v in o]
+                return o
+            gl = f32(gl)
         js = json.dumps(gl, separators=(',', ':')).encode('utf8')
         js += b' ' * ((-len(js)) % 4)
         bn = self.blob.bytes()
@@ -300,8 +402,10 @@ def corner_attr(me, name, corners, lv, tpoly):
     return None
 
 
-def mesh_arrays(me, need_gen=False, tex_space=None, stable=False, attrs=()):
+def mesh_arrays(me, need_gen=False, tex_space=None, stable=False, attrs=(), extra_uvs=None, lm_canon=False):
     """Triangulated, vertex-split arrays of a Mesh (evaluated): per corner position / normal / UVs.
+    extra_uvs: {name: (n_loops, 2)} UV maps that are not on the mesh (the baked lightmap UVs 'rtLM').
+    lm_canon (config 'lm_canon'): the vertex order does not depend on the 'rtLM' values (see below).
     stable=True (dynamic meshes): vertices are split by (vertex, flat face, UV) instead of by rounded values, so
     the vertex count and the index buffer stay the same while the mesh deforms (positions can be interpolated)."""
     me.calc_loop_triangles()
@@ -327,6 +431,9 @@ def mesh_arrays(me, need_gen=False, tex_space=None, stable=False, attrs=()):
         a = np.empty(nl * 2, np.float32)
         layer.uv.foreach_get('vector', a)
         uvs[layer.name] = a.reshape(nl, 2)
+    for k, a in (extra_uvs or {}).items():
+        if a is not None and len(a) == nl:
+            uvs[k] = np.asarray(a, np.float32)
     corners = tl                                   # corner (loop) indices of every triangle corner
     P = co[lv[corners]]
     N = cn[corners]
@@ -348,6 +455,8 @@ def mesh_arrays(me, need_gen=False, tex_space=None, stable=False, attrs=()):
     else:
         keycols = [np.round(P * 1e5), np.round(N * 1e3)]
     for k in U:
+        if lm_canon and k == 'rtLM':
+            continue
         keycols.append(np.round(U[k] * 1e5))
     A = {}
     if attrs:
@@ -360,6 +469,13 @@ def mesh_arrays(me, need_gen=False, tex_space=None, stable=False, attrs=()):
                 if not stable:
                     keycols.append(np.round(v * 1e5))
     key = np.concatenate(keycols, axis=1)
+    if lm_canon and 'rtLM' in U:
+        # the lightmap seams still split vertices, but a vertex's key holds the first corner of its rtLM class instead
+        # of the rtLM values: linked duplicates (and one model in several shots) unwrapped with the same seams get
+        # byte-identical positions, normals and indices (shared views, with 'dedupe_pos'); only their rtLM UVs differ
+        _, f0, i0 = np.unique(np.concatenate([key, np.round(U['rtLM'] * 1e5)], 1), axis=0, return_index=True,
+                              return_inverse=True)
+        key = np.concatenate([key, f0[i0.reshape(-1)][:, None].astype(np.float64)], 1)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     inv = inv.reshape(-1)
     pos = P[first]
@@ -855,6 +971,14 @@ def read_points(ob, attrs=()):
 
 def export_shot(Q, shot, a, b, cfg, glb, blob, log):
     t_start = time.time()
+    LB = None
+    if cfg.get('light'):
+        # bake feature 'baked' (rt_light.py): Cycles bakes the shot's lighting into lightmaps / an irradiance volume /
+        # a reflection environment; it builds and poses the shot itself, so the shot is built again below
+        import rt_light
+        LB = rt_light.bake_shot(Q, shot, a, b, cfg, cfg['_out'], blob, log)
+    lm_uvs = LB['uvs'] if LB else {}
+    lit_kind = LB['json'].get('objects', {}) if LB else {}
     S = Q.Scene([shot])
     sh = S.shots[shot]
     scn = bpy.context.scene
@@ -1038,9 +1162,17 @@ def export_shot(Q, shot, a, b, cfg, glb, blob, log):
 
     def geom_of(ob, me, stable=False):
         mlist = [m.name if m else '' for m in ob.data.materials] or ['']
+        xu = None
+        if not stable and ob.name in lm_uvs:
+            xu = {'rtLM': lm_uvs[ob.name]}
+            if len(lm_uvs[ob.name]) != len(me.loops):
+                log('  WARN %s: lightmap UVs for %d loops, mesh has %d: lit by the volume instead' % (
+                    ob.name, len(lm_uvs[ob.name]), len(me.loops)))
+                xu = None
+                lit_kind[ob.name] = 'vol'
         g = mesh_arrays(me, need_gen=any(need_gen.get(m, False) for m in mlist),
                         tex_space=(tuple(ob.data.texspace_location), tuple(ob.data.texspace_size)), stable=stable,
-                        attrs=sorted(obj_needs(ob)['geom']))
+                        attrs=sorted(obj_needs(ob)['geom']), extra_uvs=xu, lm_canon=bool(cfg.get('lm_canon')))
         if g is None:
             return None
         g['groups'] = [(mlist[min(mi, len(mlist) - 1)], idx) for mi, idx in g['groups']]
@@ -1071,8 +1203,9 @@ def export_shot(Q, shot, a, b, cfg, glb, blob, log):
     t_ao = time.time()
 
     def static_key(ob):
-        # AO depends on where the object stands: no sharing of mesh data between objects then
-        return None if (ob.modifiers or obj_needs(ob)['ao']) else ob.data.name
+        # AO depends on where the object stands: no sharing of mesh data between objects then; nor with own
+        # lightmap UVs (each object has its own place in the shot's atlas)
+        return None if (ob.modifiers or obj_needs(ob)['ao'] or ob.name in lm_uvs) else ob.data.name
     for k in sorted(by_k):
         t = times[k]
         scn.frame_current = int(math.floor(t))
@@ -1397,6 +1530,8 @@ def export_shot(Q, shot, a, b, cfg, glb, blob, log):
                 o['ray'] = vs
             if vis[:, i].max() < 0.5:
                 o['never'] = True
+            if lit_kind.get(ob.name):
+                o['lit'] = lit_kind[ob.name]            # 'lm' (lightmap UVs 'rtLM') | 'vol' (irradiance volume)
         if ob.type == 'LIGHT':
             o['light'] = light_info(ob)
         objects_json.append(o)
@@ -1412,6 +1547,8 @@ def export_shot(Q, shot, a, b, cfg, glb, blob, log):
                  'exposure': rec['exp'][0], 'transparent_glass': bool(getattr(sh, 'transparent_glass', True)),
                  'materials': mat_json, 'groups': grp_json, 'tracks': tracks, 'instancers': inst_json,
                  'dynamic': dyn_json, 'procedural': sorted(dyn & skip_dyn)}
+    if LB:
+        shot_json['light'] = {k: v for k, v in LB['json'].items() if k != 'objects'}
     log('  %s: %d objects, %d materials, %d groups, %d tracks (%d value), %d dynamic, %d instancers, %.1fs' % (
         shot, len(order), len(mats), len(grp_json), len(tracks), nval, len(dyn_json), len(inst_json),
         time.time() - t_start))
@@ -1438,9 +1575,14 @@ def run(scene_dir, out_dir, cfg):
     def log(s):
         print(s, flush=True)
         logf.write(s + '\n')
+    cfg = dict(cfg)
+    cfg['_out'] = out_dir
     glb = GlbWriter()
     glb.share = bool(cfg.get('share_meshes', False))
     glb.attr_u8 = bool(cfg.get('attr_u8', False))
+    glb.dedupe_pos = bool(cfg.get('dedupe_pos', False))
+    glb.json_f32 = bool(cfg.get('json_f32', False))
+    glb.prim_u16 = cfg.get('prim_u16', False)
     blob = Blob()
     only = cfg.get('only')
     shots = {}
@@ -1465,7 +1607,7 @@ def run(scene_dir, out_dir, cfg):
              'keys': list(getattr(Q, 'KEYS', [])), 'view': view,
              'world': world_json(Q, cfg),
              'edge_fade': cfg.get('edge_fade', 0.06),
-             'features': list(cfg.get('features', [])),     # opt-in player behaviour (rt-player.js this.feat)
+             'features': list(cfg.get('features', [])) + (['baked'] if cfg.get('light') else []),     # opt-in player behaviour (rt-player.js this.feat)
              'shots': shots, 'glb_nodes': len(glb.nodes)}
     gsize = glb.write(os.path.join(out_dir, 'scene.glb'))
     with open(os.path.join(out_dir, 'bake.bin'), 'wb') as fh:

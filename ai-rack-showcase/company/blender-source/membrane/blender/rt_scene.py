@@ -20,8 +20,8 @@ Export-only changes (the Cycles render is unchanged):
   that show them can see are dropped, the rest is decimated (smooth skins collapsed last), AO from the wall itself
   (SPONGE, _bake_sponge); the ring sponge's decimation is view-dependent (VIEW_DEC: what the close-up cameras of page
   56-79 / 100-108 see keeps near full resolution);
-- the module's fibre bundle gets a self-AO point attribute read by an unconnected Attribute node (FIBRE_AO), and the
-  ring / tff particle clouds are collapsed to one hidden point (COLLAPSE): company/membrane/rt/scene.js uses / draws them;
+- the ring / tff particle clouds are collapsed to one hidden point (COLLAPSE): company/membrane/rt/scene.js draws them
+  (the module's fibre bundle could also get a self-AO point attribute, FIBRE_AO: off since the baked lighting);
 - 'ring' (phase inversion): the two coagulation fronts are held at 1 / 1 while exporting, so the sponge is exported
   once, fully coagulated (= the shot's final state and the same geometry as 'scale1'); the fronts (scene's
   RingShot.fronts) are baked as extras 'fl' / 'fr' and company/membrane/rt/scene.js grows the sponge from them (per-
@@ -300,8 +300,11 @@ def _bake_sponge(ob, base_shot, coll):
 # occlusion (rays within FIBRE_AO[1] hitting the bundle itself) is computed here once per export run and stored as the
 # point attribute 'rt_fibre_ao' on the bundle's base mesh (the Subdivision modifier interpolates it); the fibre
 # materials get an UNCONNECTED Attribute node reading it (export only: the graph's output is unchanged), so the
-# exporter writes it as _attr_rt_fibre_ao, and company/membrane/rt/scene.js darkens the direct light with it.
+# exporter writes it as _attr_rt_fibre_ao, and company/membrane/rt/scene.js darkened the direct light with it.
+# Off since the baked lighting (export_rt CONFIG 'light'): the bundle's lightmap holds that shading, and scene.js
+# evaluates no highlights on the fibres (its NO_HL), so the attribute would only add 0.3 MB to scene.glb.
 FIBRE_AO = (('Fibre mPES A', 'Fibre mPES B', 'Fibre mPES C'), 0.05, 'mPES fibers (illustration)', 'rt_fibre_ao')
+FIBRE_AO_ON = False
 _AO_CACHE = {}
 
 
@@ -355,7 +358,7 @@ def _fibre_ao(coll):
 
 
 def _prepare(name, coll, base):
-    if BASE[name] == 'module':
+    if BASE[name] == 'module' and FIBRE_AO_ON:
         _fibre_ao(coll)
     for ob in list(coll.all_objects):
         if ob.type != 'MESH' or 'sponge' not in ob.modifiers:
@@ -365,6 +368,16 @@ def _prepare(name, coll, base):
             for md in list(ob.modifiers):
                 ob.modifiers.remove(md)
             ob.visible_camera = False
+            # a camera-invisible box over the sponge's extent (x -SEG..0, radius RO; never exported: cam false), so the
+            # light bake (export_rt CONFIG light 'mover' scale1) bakes an irradiance volume for scene.js's sponge
+            mats = list(ob.data.materials)
+            me = bpy.data.meshes.new(ob.name + ' bounds')
+            xs, r = (-0.72, 0.02), 1.02
+            me.from_pydata([(x, y, z) for x in xs for y in (-r, r) for z in (-r, r)], [],
+                           [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+            for m in mats:
+                me.materials.append(m)
+            ob.data = me
             continue
         if BASE[name] == 'ring':
             SP.set_input(ob, 'front_l', 1.0)

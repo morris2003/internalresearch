@@ -29,7 +29,7 @@
 
 報告網址用的是相對路徑，所以 repo 名稱叫什麼都不用改。研究頁的寫法與重新渲染主視覺的方法見 `company/README.md`。
 
-研究頁開場的製程動畫是**即時運算**的：Blender 場景匯出成模型與逐張烘焙的動作，由四頁共用的播放器 `company/shared/rt/`（Three.js）在讀者的瀏覽器裡依捲動位置畫出；不支援 WebGL2、設定了減少動態效果或連不上 CDN 時，自動改播預先渲染的序列圖，並在主視覺圖說旁說明是哪個原因。直接雙擊解壓後的 `index.html`（`file://`）也能即時運算（頁面改讀 `rt/file-bundle.js` 場景包）。怎麼運作、怎麼加到新的研究頁、場景改了怎麼重新匯出，見 [`company/README.md` 的「即時運算主視覺」](company/README.md#即時運算主視覺)。
+研究頁開場的製程動畫是**即時運算**的：Blender 場景匯出成模型與逐張烘焙的動作，光影（漫射光、陰影、反彈光、地面陰影）先用 Blender 的 Cycles 烘焙成貼圖，由四頁共用的播放器 `company/shared/rt/`（Three.js）在讀者的瀏覽器裡依捲動位置畫出（瀏覽器只查光照貼圖、畫高光，整合式顯示卡也順）；不支援 WebGL2、設定了減少動態效果或連不上 CDN 時，自動改播預先渲染的序列圖，並在主視覺圖說旁說明是哪個原因。直接雙擊解壓後的 `index.html`（`file://`）也能即時運算（頁面改讀 `rt/file-bundle.js` 場景包）。怎麼運作、怎麼加到新的研究頁、場景改了怎麼重新匯出，見 [`company/README.md` 的「即時運算主視覺」](company/README.md#即時運算主視覺)。
 
 ---
 
@@ -49,7 +49,7 @@ ai-rack-showcase/
    ├─ amc/                              山太士
    ├─ gmt/                              高明鐵
    ├─ shared/rt/                        四頁共用的即時運算主視覺播放器（Three.js；網頁會用到）
-   ├─ blender-source/                   主視覺的 Blender 場景、渲染與匯出程式（網頁不會用到）
+   ├─ blender-source/                   主視覺的 Blender 場景、渲染、光影烘焙與匯出程式，以及各鏡頭的 .blend 模型檔（網頁不會用到）
    └─ README.md                         研究頁的說明
 ```
 

@@ -35,6 +35,66 @@ sys.modules['scene'] = rt_scene          # rt_export.run() imports the scene mod
 
 LINE_FX = ['cu_atoms', 'ar_ions']
 VIA_FILLERS = ['via_filler%d' % k for k in range(20)]
+LINE_SHOTS = ['ext', 'cut', 'clean', 'cut2', 'ext2']
+
+
+def _tray_objs(k):
+    """Tray k's children (line._trays): four frame bars, the tape, 30 substrates p<k>_<i><j> + 30 moulds pm<k>_<i><j>."""
+    import line as ln
+    nx, ny = ln.PKG_GRID
+    return (['tray%d_frame' % k] + ['tray%d_frame.%03d' % (k, i) for i in (1, 2, 3)] + ['tray%d_tape' % k] +
+            ['%s%d_%d%d' % (p, k, i, j) for p in ('p', 'pm') for i in range(nx) for j in range(ny)])
+
+
+RET_CARRIERS = ['ret_carrier%d' % k for k in range(3)]
+ROBOT = ['rb_l1', 'rb_c1', 'rb_l2', 'rb_c2', 'rb_quill', 'rb_grip']      # the arm (rb_j1 / rb_j2 swing it at 19-30)
+
+
+class Offscreen(dict):
+    """config light 'no_lightmap' for the given shots: the meshes that are never in the camera's frame during the shot
+    (rt_light's own test: bbox corners projected at every frame). rt_light would light them by the irradiance volume
+    (and leave them out of the bake's shadows and bounces); in the close line shots (clean, cut2) that is the whole
+    line outside the frame (the volume grew to the line's 14 m at 36 cm per probe) and the parts above / beside the
+    filmed chamber stopped casting. As 'no_lightmap' they keep casting and get neither lightmap nor volume."""
+
+    def __init__(self, shots):
+        super().__init__()
+        self.shots = shots
+
+    def get(self, shot, default=None):
+        if shot not in self.shots:
+            return default if default is not None else []
+        if shot not in self:
+            import math
+            import bpy
+            from bpy_extras.object_utils import world_to_camera_view
+            from mathutils import Vector
+            a, b = [(x[1], x[2]) for x in rt_scene.TIMELINE if x[0] == shot][0]
+            S = rt_scene.Scene([shot])
+            sh = S.shots[shot]
+            scn = bpy.context.scene
+            meshes = [o for o in bpy.data.collections['SHOT_' + shot].all_objects if o.type == 'MESH']
+            seen = set()
+            f = float(a)
+            while f <= b + 1e-6:
+                scn.frame_current = int(math.floor(f))
+                sh.apply(int(round(f)))
+                bpy.context.view_layer.update()
+                for o in meshes:
+                    if o.name in seen or o.hide_render or not o.visible_camera:
+                        continue
+                    pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+                    co = [world_to_camera_view(scn, sh.cam, q) for q in pts]
+                    co = [(c.x * 1200.0, c.y * 900.0) for c in co if c.z > 0]
+                    if co and not (max(c[0] for c in co) < 0 or min(c[0] for c in co) > 1200 or
+                                   max(c[1] for c in co) < 0 or min(c[1] for c in co) > 900):
+                        seen.add(o.name)
+                f += 1.0
+            self[shot] = [o.name for o in meshes if o.name not in seen and o.visible_camera]
+            print('[offscreen] %s: %d of %d meshes never in frame' % (shot, len(self[shot]), len(meshes)))
+        return self[shot]
+
+
 CONFIG = {
     'name': 'lincotech',
     'step': 0.25,
@@ -42,9 +102,64 @@ CONFIG = {
                    'hero': ['hero_sus_atoms', 'hero_cu_atoms'],
                    'via': ['via_ions', 'via_ti_atoms', 'via_cu_atoms'] + VIA_FILLERS},
     'share_meshes': True,       # the line (800 objects) is in five shots: each mesh written once
-    'features': ['lightMask'],  # light ray visibility (VSheen: glossy only) + light linking (rims off the tape, ...)
+    # scene.glb size options (FORMAT.md "Download size options"): shared positions, a canonical vertex order for the
+    # lightmapped copies of the line's meshes (the five line shots then differ only in their rtLM), float32 JSON
+    'dedupe_pos': True, 'lm_canon': True, 'json_f32': True,
+    # light ray visibility (VSheen: glossy only) + light linking (rims off the tape, ...): with the baked lighting the
+    # player still evaluates the lights' highlights (their diffuse light is in the bake), and scene.js' per-object
+    # light gains inside the closed chambers (M.rt.lightGain) need the per-material light masks
+    'features': ['lightMask'],
     'dyn_tol': 0.0005,          # dynamic meshes (hero films / cut-aways, via films): samples lerp needs, 0.5 mm
     'edge_fade': 0.06,
+    # Cycles-baked lighting (tools/rt_light.py): bake frame per shot = a frame where (nearly) everything of the shot
+    # is in place and lit as usual (the animated lights are separate layers whatever the frame)
+    'light': {
+        # ext: tray A still in the glass module (it rides into chamber 1 at 26-36.5: irradiance volume), door up;
+        # cut / clean: the trays before / after the index step (61-67); cut2: tray C at rest under the Cu target
+        # (the camera dives into its package P* at 100-112); hero: films grown, corner carved, CSection on; board:
+        # the can lifted (it is a mover either way: left out of the bake's shadows); ext2 / via: final state
+        'frames': {'ext': 10, 'cut': 58, 'clean': 72, 'cut2': 104, 'hero': 132, 'board': 150, 'ext2': 174,
+                   'via': 217},
+        'size': 2048, 'samples': 512,
+        # the return-conveyor carriers under the deck creep 0.012 m per frame for the whole sequence (behind the doors
+        # or in the dark pump bay): lightmapped as static, so the irradiance volume only needs to cover what really
+        # travels (tray A and the robot arm in ext); tray C reciprocates +-0.2 m under the Cu target (79-102) and is
+        # at rest at the bake frame and over the dive: lightmapped (a volume probe grid is far too coarse at 0.3 m)
+        'static': {**{s: RET_CARRIERS for s in LINE_SHOTS}, 'cut2': RET_CARRIERS + ['tray2'] + _tray_objs(2)},
+        # ext: all of tray A rides from the lit module into the dark chamber 1 (its long frame bars and tape stand
+        # still for just over half the shot: they would keep the module's light); the entrance door drops in front of
+        # the valve face at 36-39.5 (as a mover it leaves no frozen shadow there)
+        # (ext2 reuses ext's lightmap: what moves in ext is lit by ext2's own volume there too)
+        'mover': {'ext': _tray_objs(0) + ['entrance_door'], 'ext2': _tray_objs(0) + ['entrance_door'] + ROBOT},
+        # the irradiance volume: up to 40 probes along the longest axis (ext: the module + chamber 1, ~9 cm); ext and
+        # via keep 8000 probes (via at 1500: +0.1 vs Cycles), the others 1500 (every shot with a volume is named here,
+        # or it falls back to 6000)
+        'vol_res': 40, 'vol_max': {'ext': 8000, 'hero': 1500, 'board': 1500, 'ext2': 1500, 'via': 8000},
+        # WebP quality per image kind (layers keep the default 88): the bright white line shows lightmap coding noise
+        # more than the other pages, so 85 rather than 80
+        'quality': {'lm': 85, 'm': 85, 'ao': 75, 'catcher': 80},
+        # clean / cut2 are close views of one or two chambers: only what is ever in frame is lightmapped (the rest still
+        # casts shadows and bounces light in the bake), so the atlas goes to the filmed chamber
+        'no_lightmap': Offscreen(['clean', 'cut2']),
+        # AO reach of the line shots (the default, 8 % of the 12 m line, is ~1 m: the chamber interiors, the pump bay
+        # and the module would lose all their reflections, which scene.js' ENVS shape to Cycles' look): grooves,
+        # roller gaps, packages on the tape, corners only
+        'ao_dist': {s: 0.2 for s in LINE_SHOTS},
+        # the shadow-catcher floors: the baked shadow covers 8 x the casters' footprint each way (clamped to the floor):
+        # the line's soft rig shadow reaches ~4 m behind and in front of the 1.3 m deep line (the old line-shadow PNGs),
+        # the board's and the via's floors are covered whole
+        'catcher_margin': 8.0,
+        # the process-light layers (heater, clean / sputter plasmas, CSection / CDepo, VPlasma / VDepo) are weak next to
+        # the studio rig: each is baked with only its own lights on, so its noise is its own, not the base lighting's
+        'layer_isolate': True,
+        # light linking on the bake copies (rt_light.link_like): the close-up rims and the deposition glow leave the
+        # hero's tape out, every close / via light but the top one leaves the shadow-catcher floors out, VSheen lights
+        # only the via's metals
+        'linking': True,
+        # ext2 shows the same line under the same rig as ext (shell on, chambers closed; the trays one pitch further
+        # on, inside the closed chambers): ext's lightmap, AO, layers and floor shadow, and its meshes are shared
+        'reuse': {'ext2': 'ext'},
+    },
 }
 
 
@@ -166,20 +281,21 @@ def main(argv):
     ap.add_argument('--only', default='')
     ap.add_argument('--step', type=float, default=0.0)
     ap.add_argument('--data-only', action='store_true')
-    ap.add_argument('--line-shadow', action='store_true', help='only bake line-shadow-<view>.png (one small Cycles render per line view)')
+    ap.add_argument('--line-shadow', action='store_true', help='(obsolete with the baked lighting: the catchers are baked by rt_light) only bake line-shadow-<view>.png')
     a = ap.parse_args(argv)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if a.line_shadow:
         bake_line_shadow(out)
         return
+    only = a.only.split(',') if a.only else None
     with open(os.path.join(out, 'scene-data.json'), 'w') as fh:
         json.dump(scene_data(), fh, separators=(',', ':'))
     if a.data_only:
         return
     cfg = dict(CONFIG)
-    if a.only:
-        cfg['only'] = a.only.split(',')
+    if only:
+        cfg['only'] = only
     if a.step:
         cfg['step'] = a.step
     rt_export.run(HERE, out, cfg)

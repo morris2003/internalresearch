@@ -145,18 +145,47 @@ function loopPoints(f, g) {
   return [pts, us];
 }
 
-// ext: the interior bench is seen through the tinted window. In Cycles the cabinet walls shadow it from the studio
-// rig and the glass passes 45 % of the key light; without shadows in WebGL it would be lit like the cabinet, so its
-// direct light is scaled down (the interior lights' share is small).
+// Baked lighting (rt_light.py): the diffuse light, with Cycles' shadows and bounces, comes from the bake; the shot's
+// lights give the highlights only (bakedSpec 'lights'), unshadowed. The area lights' spread is averaged over 2 x 2
+// samples (bakedSpread 2): the 1-sample default (the spread at the clipped area's centre) over-brightens the near
+// highlights of the big studio lights (rail, hexapod, load shots).
+
+// ext: the interior bench is seen through the tinted window. Its diffuse light is baked (the cabinet walls shadow it
+// from the studio rig); the studio lights' unshadowed HIGHLIGHTS would light it up (RimCyan: a cyan cast Cycles does
+// not show), so the interior materials keep EXT_INTERIOR_K of the lights' highlights (rtLightK scales only
+// directSpecular in baked mode).
 const EXT_INTERIOR = ['ext_bench_root', 'ext_bench2_root', 'int_table'];
 const EXT_INTERIOR_MATS = ['Interior satin grey'];      // the cabinet's inner walls (part of cab_body)
-const EXT_INTERIOR_K = 0.2;    // retuned with the area-light spread (Cycles window mean 46 / 255)
+const EXT_INTERIOR_K = 0.05;   // window region f16: mean 17 / 255 as Cycles (0.2: 27, cyan); ext MAE 1.70 -> 1.48
 // Step 01 powers the bench on: in Cycles the window is black while the interior lights are off (f0-4) and lights up
-// as EXT_interior ramps to full (f5-8). The interior variants' direct-light share and environment term follow that
+// as EXT_interior ramps to full (f5-8). The interior variants' highlight share and environment term follow that
 // light's baked energy over its maximum (poseShot), so the cover frame and the first real-time frame match.
 const EXT_INTERIOR_LIGHT = 'EXT_interior';
 
+// Satin / brushed / bead-blasted metals (lib/common.mat_pbr rough_var): roughness = Map Range(noise, 0.3..0.7 ->
+// r - v..r + v). The noise is far finer than a pixel at the hero's size: Cycles averages it over its samples (a
+// smooth or softly brushed surface); one sample per pixel here turns it into sparkle that crawls as the camera or the
+// rail moves (hexapod plates, rail, leg sleeves). The variation is kept at ROUGH_VAR_K of its range, around its middle.
+const ROUGH_VAR_K = 0.3;
+function dampRoughVar(sh) {
+  if (sh.gmtRv === sh.mats.size) return;           // rescan only when material copies were added
+  sh.gmtRv = sh.mats.size;
+  for (const M of sh.mats.values()) {
+    if (!M.rt || !M.rt.bind || M.rt.gmtRv) continue;
+    M.rt.gmtRv = true;
+    const pre = `M|${M.name.split('#')[0]}|Map Range|`, B = (s) => M.rt.bind[pre + s], v = M.rt.uK.value;
+    const a = B('From Min'), b = B('From Max'), c = B('To Min'), d = B('To Max');
+    if (!a || !b || !c || !d) continue;
+    const lo = v[c[0][0]], hi = v[d[0][0]], mid = (lo + hi) / 2;
+    // only mat_pbr's roughness variation (from 0.3..0.7 to a small range): fades / masks use other Map Ranges
+    if (Math.abs(v[a[0][0]] - 0.3) > 1e-3 || Math.abs(v[b[0][0]] - 0.7) > 1e-3 || !(hi > lo && hi - lo <= 0.12 && lo > 0.1)) continue;
+    for (const [o] of c) v[o] = mid + ROUGH_VAR_K * (lo - mid);
+    for (const [o] of d) v[o] = mid + ROUGH_VAR_K * (hi - mid);
+  }
+}
+
 export default {
+  bakedSpread: 2,
   setupShot(player, sh, THREE) {
     if (sh.name === 'ext') {
       const dim = (o) => {
@@ -189,10 +218,11 @@ export default {
     };
   },
   poseShot(player, sh, f) {
+    dampRoughVar(sh);
     if (sh.name === 'ext') {
       if (sh.gmtPower === undefined) {
-        // first pose (every material copy exists by now): the dimmed interior materials (the '#interior' variants and
-        // the per-object copies made from them) and the interior light's energy track
+        // first pose (every material copy exists by now): the interior materials (the '#interior' variants and the
+        // per-object copies made from them) and the interior light's energy track
         const T = sh.tracks.find((t) => t.p === 'light_energy' && t.o >= 0 && sh.objects[t.o].js && sh.objects[t.o].js.name === EXT_INTERIOR_LIGHT);
         let max = 0;
         if (T) for (let i = 0; i < T.v.length; i++) max = Math.max(max, T.v[i]);
