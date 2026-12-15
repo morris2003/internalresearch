@@ -1,0 +1,221 @@
+{
+ "date": "2026-11-24",
+ "issue": "W48",
+ "title": "AI 資金鏈與 Anthropic IPO",
+ "summary": "拆解 AI 公司的資金來源、算力建置與付款承諾，看資金流入與付款的時點是否錯配。另看股債市對 Anthropic 的不同看法、Datasection 下修財測與美國算力管制新規。",
+ "tags": [
+  "AI 資金鏈",
+  "Anthropic",
+  "出口管制"
+ ],
+ "slides": [
+  {
+   "title": "台美股反彈，韓股延續跌勢",
+   "topic": "上週市場與重大事件",
+   "lead": "",
+   "sources": [
+    {
+     "label": "證交所｜加權指數日資料",
+     "url": "https://www.twse.com.tw/en/indicesReport/MI_5MINS_HIST?date=202611&response=html"
+    },
+    {
+     "label": "Nikkei｜11/16",
+     "url": "https://indexes.nikkei.co.jp/en/nkave/archives/data?trk=public_post_comment-text"
+    },
+    {
+     "label": "Nikkei｜11/20",
+     "url": "https://indexes.nikkei.co.jp/en/nkave/archives/summary?dt=20261120&idx=nk225"
+    },
+    {
+     "label": "JPX｜休市日",
+     "url": "https://www.jpx.co.jp/english/corporate/about-jpx/calendar/index.html"
+    },
+    {
+     "label": "FT｜KOSPI 11/16",
+     "url": "https://markets.ft.markitdigital.com/data/indices/tearsheet/historical?s=KSPI%3AKSC"
+    },
+    {
+     "label": "韓聯社｜KOSPI 11/23",
+     "url": "https://en.yna.co.kr/view/AEN20261123006651320"
+    },
+    {
+     "label": "AP｜11/16 美股收盤",
+     "url": "https://apnews.com/article/2e6a9c41b6336e9240c1b01585d20cd4"
+    },
+    {
+     "label": "AP｜11/20 美股收盤",
+     "url": "https://apnews.com/article/c10b797a17c2acf37924d834efebe135"
+    },
+    {
+     "label": "AP｜11/23 美股收盤",
+     "url": "https://apnews.com/article/fcdf1bad36b4f81c90cbb0f33a2c5704"
+    },
+    {
+     "label": "Reuters｜布蘭特結算",
+     "url": "https://www.reuters.com/business/energy/oil-prices-fall-amid-equity-selloff-though-iran-war-attacks-limit-losses-2026-11-23/"
+    },
+    {
+     "label": "同月布蘭特期貨核對",
+     "url": "https://farmbucks.com/futures/energy/brent-crude/price-performance?contract=BZF27"
+    },
+    {
+     "label": "Investing.com｜XAU/USD 日值",
+     "url": "https://www.investing.com/currencies/xau-usd-historical-data"
+    },
+    {
+     "label": "美國財政部｜公債殖利率",
+     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+    },
+    {
+     "label": "行政院｜台股穩定措施",
+     "url": "https://www.ey.gov.tw/Page/9277F759E41CCD91/d0fe0aab-499a-4477-8f19-2e00989d144d"
+    },
+    {
+     "label": "證交所｜融資維持率公告",
+     "url": "https://drive.google.com/file/d/1vkB2usfSz9JSzHUN9XwaJhK7Yr1O7cGw/view"
+    },
+    {
+     "label": "NVIDIA｜黃仁勳復任公告",
+     "url": "https://nvidianews.nvidia.com/news/nvidia-board-reinstates-jensen-huang-as-president-ceo-and-board-director"
+    },
+    {
+     "label": "Reuters｜美國 11 月 PMI 初值",
+     "url": "https://www.reuters.com/world/us/us-business-activity-growth-eases-further-november-survey-shows-2026-11-23/"
+    }
+   ],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "股市看好Anthropic成長，債市在意償債能力",
+   "topic": "Anthropic IPO",
+   "lead": "",
+   "sources": [
+    {
+     "label": "Anthropic｜IPO 與同步私募交割",
+     "url": "https://www.anthropic.com/news/ipo-close"
+    },
+    {
+     "label": "Anthropic｜SEC 最終招股書",
+     "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+    },
+    {
+     "label": "Yahoo Finance｜ANT 同一商源正式收盤",
+     "url": "https://finance.yahoo.com/quote/ANT/history/"
+    },
+    {
+     "label": "AP｜11/23 美股收盤",
+     "url": "https://apnews.com/article/fcdf1bad36b4f81c90cbb0f33a2c5704"
+    },
+    {
+     "label": "Morningstar｜Anthropic 估值情境",
+     "url": "https://www.morningstar.com/business/insights/research/anthropic-ipo-analysis"
+    },
+    {
+     "label": "曼報 Pro｜Anthropic IPO",
+     "url": "https://pro.manny-li.com/posts/anthropic-ipo-ksumcmewnqrh"
+    },
+    {
+     "label": "FUNDA｜Anthropic IPO 研究",
+     "url": "https://fundaai.substack.com/p/deepant-a-history-making-ipo-and"
+    },
+    {
+     "label": "WSJ｜債券基金經理預期 BB",
+     "url": "https://www.wsj.com/finance/investing/anthropic-committed-to-spend-900-billion-wall-street-expects-its-debt-to-be-junk-5514d55d"
+    },
+    {
+     "label": "FT｜KBRA 6 月 BB+ 信用評估",
+     "url": "https://www.ft.com/content/5a310aee-f555-4266-874c-b1b4db20186d"
+    },
+    {
+     "label": "Athene｜晶片融資與 Broadcom 支持",
+     "url": "https://d1io3yog0oux5.cloudfront.net/_568e702f3f1967445d36a45b704b38d9/athene/db/2271/22574/pdf/Athene%27s_Role_in_Financing_AI-Related_Infrastructure_FINAL.pdf"
+    }
+   ],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "日本 Datasection 下修財測，美國另收緊算力管制",
+   "topic": "日本個案與美國出口管制",
+   "lead": "",
+   "sources": [
+    {
+     "label": "Datasection｜11/16 財測修正，頁 1–2",
+     "url": "https://www2.jpx.co.jp/disc/39050/140120261116581693.pdf"
+    },
+    {
+     "label": "野村證券｜Datasection 股價",
+     "url": "https://quote.nomura.co.jp/nomura/cgi-bin/parser.pl?QCODE=3905%2FT&TEMPLATE=nomura_tp_kabu_01"
+    },
+    {
+     "label": "Federal Register",
+     "url": "https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm"
+    },
+    {
+     "label": "DayOne F-1",
+     "url": "https://www.sec.gov/Archives/edgar/data/2118192/000119312526414188/d223752df1.htm"
+    },
+    {
+     "label": "DealStreetAsia",
+     "url": "https://www.dealstreetasia.com/stories/beyond-the-buyout-data-centre-boom-501673"
+    },
+    {
+     "label": "Capital Times",
+     "url": "https://capitaltimes.asia/property/commercial/dayone-johor-data-center-loans-coverage-test-chip-rule/"
+    },
+    {
+     "label": "Bloomberg",
+     "url": "https://www.bloomberg.com/news/articles/2026-11-17/banks-pause-480-million-chip-loan-tied-to-china-s-bytedance"
+    },
+    {
+     "label": "TrendForce",
+     "url": "https://www.trendforce.com/news/2026/11/20/news-u-s-ai-chip-curbs-hit-southeast-asia-gpu-financing-bytedance-linked-us480m-loan-reportedly-paused/"
+    }
+   ],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "AI 資金鏈：資金來源 × 算力建置 × 付款承諾",
+   "topic": "AI 資金鏈",
+   "lead": "AI 公司的資金壓力各不相同（債務到期、建置資金、長約付款）；關鍵在於資金流入與付款承諾的時點是否錯配。",
+   "sources": [
+    {
+     "label": "MacroMicro｜AI 資金鏈",
+     "url": "https://www.macromicro.me/blog/Looking-Ahead-to-2027-Series-3-From-the-Most-Crowded-Transaction-to-the-Number-One-Financial-Risk-Where-is-AI-s-Funding-Chain-Most-Vulnerable"
+    },
+    {
+     "label": "CoreWeave｜SEC 10-Q",
+     "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm"
+    },
+    {
+     "label": "Nebius Q3 股東信",
+     "url": "https://assets.nebius.com/assets/65994da2-e220-40cd-bb5d-72e9654a237d/SHL.pdf"
+    },
+    {
+     "label": "Oracle 11/20 聲明",
+     "url": "https://www.oracle.com/news/announcement/oracle-statement-2026-11-20/"
+    },
+    {
+     "label": "Alphabet｜Q3 財報電話會議",
+     "url": "https://abc.xyz/investor/events/event-details/2026/2026-Q3-Earnings-Call-2026-Ujou16CTw9/default.aspx"
+    },
+    {
+     "label": "Anthropic｜SEC 最終招股書",
+     "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm"
+    }
+   ],
+   "size": [
+    2400,
+    1350
+   ]
+  }
+ ]
+}

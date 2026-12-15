@@ -918,7 +918,7 @@ try {
    • 新增公司：在 COMPANIES 加一筆，再幫它在 SECTIONS 開一個自己的段落（一段一家，往下捲時公司一家一家出現）。
    • 新增段落：在 SECTIONS 加一筆（focus 填零件代號，鏡頭會自動對準；也可以寫自己的 camera 換個角度）。
      新段落要排在「用同一種零件」的內建段落旁邊，七個內建段落不能刪、順序不能換（詳見 README）。
-   • 新增週報：在 WEEKLY_REPORTS 加一筆（日期寫成 2026-12-07 的格式）。
+   • 新增週報：執行 python scripts/build_weekly.py add 簡報.pptx（見 README），會自動加進 WEEKLY_REPORTS；放在別處的週報才手動加一筆（日期寫成 2026-12-07 的格式）。
    • 股價：ticker 填加引號的股票代號（例如 '3260'），排程每天早上自動抓；
      上市／上櫃／興櫃會自動判斷（興櫃公司也請照填代號）。沒有股票代號的未掛牌公司才留空字串 ''。
    • 寫文字的規則：每筆之間要有逗號；文字用成對的引號包起來；文字裡不要出現半形單引號 '。
@@ -1208,6 +1208,20 @@ const SECTIONS = [
    範例（把最前面的 // 拿掉、改成真的內容就可以用）：
    // { date: '2026-12-07', issue: 'W50', title: '本週標題', summary: '一句話重點', tags: ['記憶體'], url: 'https://你的帳號.github.io/weekly/w50/' }, */
 const WEEKLY_REPORTS = [
+  /* @weekly-build:start 這一段由 scripts/build_weekly.py 依 weekly/<日期>/issue.json 產生，不要手動改；自己加的放在 end 下面 */
+  { date: '2026-12-15', issue: 'W51', title: 'AI 還在成長，股價先見頂？',
+    summary: '2027 展望特輯。IG 財富管理預估全球 AI 支出增速將從 2027 年的 40% 放慢至 2028 年的 7%；六家機構估標普 500 明年底在 7,800 至 8,550 點。台股一週跌 4.78%。',
+    tags: ['2027 展望', 'AI 資本支出', '供應鏈'], url: 'weekly/2026-12-15/index.html' },
+  { date: '2026-12-08', issue: 'W50', title: 'Intel 抗量子換代，誰能搶單？',
+    summary: 'Intel 目標是到 2030 年讓所有新平台符合後量子密碼要求，拆解主機板供應鏈誰有機會。另看 Fed 明年還升幾次、輝達延交 10-Q。台股一週跌 5.43%。',
+    tags: ['後量子資安', 'Fed', '輝達'], url: 'weekly/2026-12-08/index.html' },
+  { date: '2026-12-01', issue: 'W49', title: '算力回本倒數',
+    summary: 'GPU 約三年、機房約九年，回本靠什麼？情境試算與 ECB 點出的 AI 循環融資風險，另看美國 301 對台擬課稅。台韓股市反彈逾一成。',
+    tags: ['算力投資', '循環融資', '301 關稅'], url: 'weekly/2026-12-01/index.html' },
+  { date: '2026-11-24', issue: 'W48', title: 'AI 資金鏈與 Anthropic IPO',
+    summary: '拆解 AI 公司的資金來源、算力建置與付款承諾，看資金流入與付款的時點是否錯配。另看股債市對 Anthropic 的不同看法、Datasection 下修財測與美國算力管制新規。',
+    tags: ['AI 資金鏈', 'Anthropic', '出口管制'], url: 'weekly/2026-11-24/index.html' },
+  /* @weekly-build:end */
 ];
 
 /* 畫質：手機或低階裝置會自動降低 */

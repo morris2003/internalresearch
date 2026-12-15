@@ -1,0 +1,209 @@
+{
+ "date": "2026-12-08",
+ "issue": "W50",
+ "title": "Intel 抗量子換代，誰能搶單？",
+ "summary": "Intel 目標是到 2030 年讓所有新平台符合後量子密碼要求，拆解主機板供應鏈誰有機會。另看 Fed 明年還升幾次、輝達延交 10-Q。台股一週跌 5.43%。",
+ "tags": [
+  "後量子資安",
+  "Fed",
+  "輝達"
+ ],
+ "slides": [
+  {
+   "title": "台股一週跌 5.43%，跌勢擴及電子以外產業",
+   "topic": "本期焦點｜Intel 抗量子換代，誰能搶單？",
+   "lead": "11/30 至 12/07 當地正式收盤。台股 12/07 有 989 家下跌，扣除電子股的指數當天也跌了 3.19%。",
+   "sources": [
+    {
+     "label": "證交所",
+     "url": "https://www.twse.com.tw/exchangeReport/MI_INDEX?date=20261207&response=html&type=IND"
+    },
+    {
+     "label": "日本",
+     "url": "https://s.kabutan.jp/news/n202612070950/"
+    },
+    {
+     "label": "韓國",
+     "url": "https://en.yna.co.kr/view/AEN20261207006351320?section=economy-finance%2Ffinance"
+    },
+    {
+     "label": "AP",
+     "url": "https://apnews.com/article/d6b55f296c12d0c2611bacf28426635b"
+    },
+    {
+     "label": "油",
+     "url": "https://www.reuters.com/business/energy/oil-slips-third-session-concerns-about-rising-supplies-us-economy-2026-12-07/"
+    },
+    {
+     "label": "金",
+     "url": "https://www.reuters.com/world/india/gold-retreats-over-two-week-high-fed-decision-focus-2026-12-07/"
+    },
+    {
+     "label": "美債日表",
+     "url": "https://fedgazette.com/treasury-yield-curve/"
+    },
+    {
+     "label": "BLS",
+     "url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm"
+    },
+    {
+     "label": "Reuters",
+     "url": "https://www.reuters.com/business/sp-dow-futures-drift-investors-reassess-ai-trade-before-fed-meet-2026-12-07/"
+    },
+    {
+     "label": "歐股 STOXX",
+     "url": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msxxp.txt"
+    },
+    {
+     "label": "印度 11/30",
+     "url": "https://www.reuters.com/world/india/indian-shares-may-open-higher-markets-head-best-month-six-years-2026-11-30/"
+    },
+    {
+     "label": "印度 12/07",
+     "url": "https://www.business-standard.com/markets/news/stock-market-live-december-7-nse-bse-sensex-today-nifty50-gift-nifty-crude-oil-prices-ipo-today-126120700064_1.html"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "升息一碼已反映在價格裡，差別在明年還升幾次",
+   "topic": "Fed 利率決策",
+   "lead": "會前基準利率為 3.75%–4.00%。台北時間 12/10 凌晨 3:00 公布決策與點陣圖，3:30 召開記者會。",
+   "sources": [
+    {
+     "label": "Fed 日曆",
+     "url": "https://www.federalreserve.gov/newsevents/2026-December.htm"
+    },
+    {
+     "label": "FedWatch 快照",
+     "url": "https://money.udn.com/money/story/5599/9923872"
+    },
+    {
+     "label": "ABN AMRO",
+     "url": "https://www.abnamro.com/research/en/our-research/fomc-preview-decembers-hike-should-be-the-last"
+    },
+    {
+     "label": "BBVA",
+     "url": "https://www.bbvaresearch.com/wp-content/uploads/2026/12/US_Pre-Meeting_Fed_Watch_December_26_ENG-1.pdf"
+    },
+    {
+     "label": "券商預測",
+     "url": "https://www.investing.com/news/economy-news/factboxwall-st-brokerages-expect-fed-to-raise-rates-in-2027-as-inflation-persists-5064006"
+    },
+    {
+     "label": "CPI 日曆",
+     "url": "https://www.bls.gov/schedule/2026/12_sched.htm"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "輝達延交 10-Q，風險會從股價傳到訂單嗎？",
+   "topic": "輝達延交 10-Q",
+   "lead": "12/04 美股盤後，輝達通知 SEC 將延交季報，並重新檢視部分受出口管制產品在台灣的出貨是否合規。",
+   "sources": [
+    {
+     "label": "SEC 延報通知",
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm"
+    },
+    {
+     "label": "第四季指引",
+     "url": "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027"
+    },
+    {
+     "label": "展延規則",
+     "url": "https://www.law.cornell.edu/cfr/text/17/240.12b-25"
+    },
+    {
+     "label": "美股收盤",
+     "url": "https://apnews.com/article/wall-street-stocks-dow-nasdaq-d6b55f296c12d0c2611bacf28426635b"
+    },
+    {
+     "label": "台股收盤",
+     "url": "https://www.cna.com.tw/news/afe/202612070138.aspx"
+    },
+    {
+     "label": "機櫃供應鏈",
+     "url": "https://blogs.nvidia.com.tw/blog/taiwan-ecosystem-ai-infrastructure/"
+    },
+    {
+     "label": "辭任",
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvda-20261111.htm"
+    },
+    {
+     "label": "復職",
+     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm"
+    },
+    {
+     "label": "日收盤",
+     "url": "https://stockanalysis.com/stocks/nvda/history/"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "Intel 新平台導入後量子資安，誰能賣進下一張主機板？",
+   "topic": "Intel 與後量子資安",
+   "lead": "Intel 目標是到 2030 年讓所有新平台符合後量子密碼（PQC）要求。舊機若能更新韌體即可沿用，開機晶片無法升級才牽動硬體換代。",
+   "sources": [
+    {
+     "label": "Intel",
+     "url": "https://www.intel.com/content/www/us/en/security/post-quantum-cryptography-readiness.html"
+    },
+    {
+     "label": "微軟",
+     "url": "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/pqc-uefi-secure-boot-requirements-windows-devices"
+    },
+    {
+     "label": "Rambus",
+     "url": "https://www.rambus.com/security/root-of-trust/rt-6xx/"
+    },
+    {
+     "label": "力旺",
+     "url": "https://www.pufsecurity.com/pufsecurity-a-subsidiary-of-ememory-achieves-nist-cavp-certification-for-pqc-algorithms-launches-pufpqc-architecture-for-quantum-resilient-socs/"
+    },
+    {
+     "label": "華邦／NIST",
+     "url": "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/details?product=19674"
+    },
+    {
+     "label": "新唐",
+     "url": "https://www.nuvoton.com/news/news/all/TSNuvotonNews-000560/"
+    },
+    {
+     "label": "信驊",
+     "url": "https://www.aspeedtech.com/tw/pfr_ic/"
+    },
+    {
+     "label": "IBM",
+     "url": "https://newsroom.ibm.com/blog-ibm-advances-post-quantum-protections-for-clients"
+    },
+    {
+     "label": "美銀觀點",
+     "url": "https://www.investors.com/news/technology/ibm-stock-post-quantum-encryption-ai/"
+    },
+    {
+     "label": "製造",
+     "url": "https://www.tsmc.com/english/aboutTSMC"
+    },
+    {
+     "label": "封測",
+     "url": "https://www.aseglobal.com/en/pdf/2024-aseh-csr-operating-model.pdf#page=2"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  }
+ ]
+}

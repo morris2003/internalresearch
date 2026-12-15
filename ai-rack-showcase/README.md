@@ -43,6 +43,8 @@ ai-rack-showcase/
 ├─ .github/workflows/update-stocks.yml  每天早上自動執行上面那支程式
 ├─ .nojekyll                            空檔案：告訴 GitHub Pages 直接發布檔案，不用另外處理
 ├─ README.md                            這份說明
+├─ weekly/                              產業週報：一期一個資料夾（閱讀頁、投影片圖、PDF、issue.json）
+├─ scripts/build_weekly.py              把週報簡報（.pptx）變成上面的一期，並更新首頁清單
 └─ company/                             公司研究頁
    ├─ membrane/                         膜淨材料（index.html、封面圖、frames/ 序列圖、rt/ 即時運算場景）
    ├─ lincotech/                        凌嘉科技
@@ -170,13 +172,21 @@ newco: {
 
 ### 3. 新增一期產業週報
 
-在 `WEEKLY_REPORTS` 的 `[` 和 `]` 之間加一筆（放哪裡都可以，畫面會依日期排序）。日期請寫成 `2026-12-07` 這種格式；`issue` 是期數的顯示文字，寫法自己決定。
+把簡報（`.pptx`）交給 `scripts/build_weekly.py`，它會轉成閱讀頁、投影片圖與 PDF，放進 `weekly/<日期>/`，並更新首頁的週報清單。檔名開頭的 8 位數字當作日期（沒有的話加 `--date 2026-12-15`），期數自動用 ISO 週數（`W51`）：
+
+```bash
+python scripts/build_weekly.py add "20261215投資周報.pptx" --title "本週標題" --summary "一句話重點" --tags "標籤一,標籤二"
+```
+
+- 第一次使用前先安裝：`python -m pip install python-pptx pymupdf pillow`。轉檔用電腦上的 WPS Office 或 PowerPoint（Windows），版面才會和簡報一致。
+- 只想改標題、摘要、標籤或資料來源：改 `weekly/<日期>/issue.json`，再執行 `python scripts/build_weekly.py build`。簡報有改就再跑一次 `add`，沒寫的欄位沿用原本的。
+- 每頁下方的「資料來源」取自投影片上的連結；投影片沒有連結時，才取備忘稿裡「名稱＋網址」的那幾行。備忘稿的其他文字與原始 `.pptx` 都不會放上網站。
+
+放在別處的週報也可以手動加：在 `WEEKLY_REPORTS` 裡 `@weekly-build:end` 下面加一筆。畫面會依日期排序；`url` 留空會顯示「即將發布」。
 
 ```js
 { date: '2026-12-07', issue: 'W50', title: '本週標題', summary: '一句話重點', tags: ['記憶體'], url: 'https://…' },
 ```
-
-`url` 留空會顯示「即將發布」。清單目前是空的：右上角的「產業週報」按鈕打開會顯示「尚無週報」，加了第一筆之後，按鈕上會出現期數，最後一段也會列出最新三期。
 
 ### 4. 新增一個段落（新的投資主題，或同一主題的下一家公司）
 

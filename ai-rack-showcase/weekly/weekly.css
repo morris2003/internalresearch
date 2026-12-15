@@ -1,0 +1,105 @@
+/* 產業週報閱讀頁：四周沿用首頁的深色與字體，主角是米白色的投影片 */
+:root {
+  color-scheme: dark;
+  --bg: #07090d;
+  --ink: #eef2f7;
+  --ink-2: #c2cad6;
+  --muted: #8f99aa;
+  --line: rgba(255, 255, 255, .1);
+  --line-2: rgba(255, 255, 255, .2);
+  --sky: #38bdf8;
+  --paper: #faf9f4;               /* 投影片的底色：圖還沒載入時先佔位 */
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --f-cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --bar-h: 52px;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-padding-top: calc(var(--bar-h) + 16px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.75 var(--f-body); color: var(--ink-2); }
+h1, h2, p, ol, ul { margin: 0; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; z-index: 5; padding: 8px 14px; background: var(--ink); color: var(--bg); }
+.skip:focus { left: 8px; top: 8px; }
+
+/* 頂列 */
+.bar {
+  position: sticky; top: 0; z-index: 3; height: var(--bar-h); padding: 0 var(--gutter);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.bar a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.bar a:hover { color: var(--sky); }
+.bar .bar__pdf { min-height: 34px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 8px; font: 500 13px/1 var(--f-mono); }
+.bar .bar__pdf:hover { border-color: var(--sky); }
+
+/* 開頭：期數、標題、摘要、目錄 */
+.wrap { padding: 0 var(--gutter); }
+.intro { padding: 30px 0 26px; }
+.intro__meta { display: flex; align-items: baseline; gap: 12px; font: 500 13px/1 var(--f-mono); color: var(--muted); }
+.intro__meta b { font: 500 34px/1 var(--f-cond); letter-spacing: .02em; color: var(--sky); }
+h1 { margin-top: 14px; font-size: clamp(25px, 6.4vw, 34px); line-height: 1.35; font-weight: 700; color: var(--ink); text-wrap: balance; }
+.intro__sum { margin-top: 12px; max-width: 42em; font-size: 15.5px; text-wrap: pretty; }
+.intro__by { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.toc { margin-top: 20px; list-style: none; border-top: 1px solid var(--line); }
+.toc a { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; text-decoration: none; color: var(--ink-2); }
+.toc b { font: 500 12.5px/1 var(--f-mono); color: var(--muted); }
+.toc a:hover, .toc a[aria-current] { color: var(--ink); }
+.toc a:hover b, .toc a[aria-current] b { color: var(--sky); }
+
+/* 一頁投影片 */
+.page { padding-bottom: 34px; }
+.page__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.page__no { font: 500 13px/1 var(--f-mono); color: var(--sky); }
+h2 { font-size: 15px; line-height: 1.5; font-weight: 500; color: var(--ink); }
+.tip { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.slide { margin: 0 calc(-1 * var(--gutter)); overflow: hidden; background: var(--paper); }
+.slide__btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.slide__btn:focus-visible { outline-offset: -3px; border-radius: 0; }
+.slide img { display: block; width: 100%; height: auto; }
+/* 放大：圖比框寬，框內左右（與上下）拖著看 */
+.slide.is-zoom { overflow: auto; max-height: calc(100svh - var(--bar-h) - 24px); overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.slide.is-zoom .slide__btn { width: var(--zoom-w, 1100px); cursor: zoom-out; }
+
+.src { margin-top: 10px; font-size: 14px; }
+.src summary { display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; color: var(--muted); }
+.src summary::before { content: "+"; width: 18px; font: 500 15px/1 var(--f-mono); color: var(--sky); }
+.src[open] summary::before { content: "–"; }
+.src summary::-webkit-details-marker { display: none; }
+.src summary:hover { color: var(--ink); }
+.src ul { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 20px; padding: 2px 0 6px 18px; }
+.src li a { display: inline-block; padding: 5px 0; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; overflow-wrap: anywhere; }
+.src li a:hover { color: var(--ink); text-decoration-color: var(--sky); }
+
+/* 上一期、下一期 */
+.steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.step { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.55; font-weight: 500; text-decoration: none; color: var(--ink); }
+.step small { display: block; margin-bottom: 4px; font: 400 13px/1.5 var(--f-body); color: var(--muted); }
+.step:hover { color: var(--sky); }
+.legal { padding: 24px 0 40px; font-size: 13px; color: var(--muted); }
+
+@media (min-width: 700px) {
+  :root { --gutter: 28px; }
+  .tip { display: none; }
+  .slide { margin: 0; border-radius: 6px; }
+  .steps { grid-template-columns: 1fr 1fr; gap: 32px; border-bottom: 1px solid var(--line); }
+  .step { border: 0; }
+  .step--new { text-align: right; }
+}
+/* 寬螢幕：左欄是標題與目錄，跟著捲；右欄盡量留給投影片 */
+@media (min-width: 1180px) {
+  .wrap { display: grid; grid-template-columns: 244px minmax(0, 1fr); gap: 40px; }
+  .intro { position: sticky; top: var(--bar-h); align-self: start; max-height: calc(100vh - var(--bar-h)); overflow: auto; padding: 30px 4px 26px 0; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  h1 { font-size: 25px; line-height: 1.4; }
+  .intro__sum { font-size: 14.5px; }
+  .toc a { font-size: 13.5px; padding: 9px 0; }
+  main { padding-top: 30px; }
+  .page { max-width: calc((100vh - var(--bar-h) - 90px) * 16 / 9); min-width: min(100%, 900px); }   /* 一張投影片放得進一個畫面 */
+}
+@media print {
+  :root { --bg: #fff; --ink: #111; --ink-2: #222; --muted: #555; --line: #ccc; }
+  .bar, .toc, .tip, .steps { display: none; }
+  .page { break-inside: avoid; }
+}

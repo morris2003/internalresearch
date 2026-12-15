@@ -1,0 +1,287 @@
+{
+ "date": "2026-12-15",
+ "issue": "W51",
+ "title": "AI 還在成長，股價先見頂？",
+ "summary": "2027 展望特輯。IG 財富管理預估全球 AI 支出增速將從 2027 年的 40% 放慢至 2028 年的 7%；六家機構估標普 500 明年底在 7,800 至 8,550 點。台股一週跌 4.78%。",
+ "tags": [
+  "2027 展望",
+  "AI 資本支出",
+  "供應鏈"
+ ],
+ "slides": [
+  {
+   "title": "台股一週跌 4.78%，美元走強，美債殖利率回落",
+   "topic": "2027 Outlook 特輯　AI 股價先見頂？",
+   "lead": "12/07 至 12/14，七個股市中僅印度收紅。Fed 升息一碼後，美國 10 年期公債殖利率全週反而下滑 15 個基點",
+   "sources": [
+    {
+     "label": "證交所",
+     "url": "https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=html&date=20261201"
+    },
+    {
+     "label": "美聯社",
+     "url": "https://apnews.com/article/e3bcc15def76e6735c90f45b11f08d9e"
+    },
+    {
+     "label": "日經",
+     "url": "https://indexes.nikkei.co.jp/nkave/archives/data?list=225"
+    },
+    {
+     "label": "韓股",
+     "url": "https://hk.investing.com/indices/kospi-historical-data"
+    },
+    {
+     "label": "泛歐",
+     "url": "https://finance.yahoo.com/quote/%5ESTOXX/history/"
+    },
+    {
+     "label": "印度",
+     "url": "https://www.nseindia.com/reports-indices-historical-index-data"
+    },
+    {
+     "label": "DXY",
+     "url": "https://finance.yahoo.com/quote/DX-Y.NYB/history/"
+    },
+    {
+     "label": "央行",
+     "url": "https://www.cbc.gov.tw/tw/lp-645-1-1-60.html"
+    },
+    {
+     "label": "ECB 美元",
+     "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html"
+    },
+    {
+     "label": "日圓",
+     "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-jpy.en.html"
+    },
+    {
+     "label": "美財政部",
+     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value_month=202612"
+    },
+    {
+     "label": "油",
+     "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=3367e8c1-152f-4652-b62e-bda54446ddf3"
+    },
+    {
+     "label": "金",
+     "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=2ffba4c4-b2b4-4331-a017-e93775d7de23"
+    },
+    {
+     "label": "Fed",
+     "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+    },
+    {
+     "label": "BLS",
+     "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm"
+    },
+    {
+     "label": "Oracle",
+     "url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-announces-Strong-Q2-Results-beating-revenue-guidance-by-nearly-1-billion/default.aspx"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "經濟愈好，股市愈危險？",
+   "topic": "2027 Outlook　經濟與利率",
+   "lead": "Fed 上修明年美國經濟成長預測，也上修年底利率預測。利率若維持高檔，投資人可能不願再給同樣高的本益比",
+   "sources": [
+    {
+     "label": "Fed 12/09 預測表 1",
+     "url": "https://www.federalreserve.gov/monetarypolicy/files/fomcprojtabl20261209.pdf#page=2"
+    },
+    {
+     "label": "IMF 10 月展望",
+     "url": "https://www.imf.org/-/media/files/publications/weo/2026/october/english/text.pdf"
+    },
+    {
+     "label": "OECD 12/04",
+     "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/7d1b78b8-en.pdf"
+    },
+    {
+     "label": "主計總處 11/27",
+     "url": "https://www.stat.gov.tw/News_Content.aspx?n=2677&s=236908"
+    },
+    {
+     "label": "瑞銀 11/18 月報 p.3",
+     "url": "https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/2026/weekly-key-messages/_jcr_content/root/contentarea/mainpar/toplevelgrid_1825995/col_2/textimage_copy.1339388264.file/dGV4dD0vY29udGVudC9kYW0vYXNzZXRzL3dtL2dsb2JhbC9kb2MvdWJzLWh2LW1vbnRobHktbGV0dGVyLTE4LW5vdmVtYmVyLWVuLTIucGRm/ubs-hv-monthly-letter-18-november-en-2.pdf#page=3"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "標普 500 明年底看多少？六家機構估 7,800 至 8,550 點",
+   "topic": "2027 Outlook　機構配置",
+   "lead": "以 12/14 收盤 6,984.58 點計算，目標較現價高 11.7% 至 22.4%。滙豐和 Oppenheimer 在 Fed 升息後公布預測",
+   "sources": [
+    {
+     "label": "大摩",
+     "url": "https://www.morganstanley.com/insights/articles/stock-market-investment-outlook-2027"
+    },
+    {
+     "label": "瑞銀",
+     "url": "https://www.ubs.com/global/en/wealthmanagement/insights/marketnews/article.4025375.html"
+    },
+    {
+     "label": "瑞銀月報",
+     "url": "https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/2026/weekly-key-messages/_jcr_content/root/contentarea/mainpar/toplevelgrid_1825995/col_2/textimage_copy.1339388264.file/dGV4dD0vY29udGVudC9kYW0vYXNzZXRzL3dtL2dsb2JhbC9kb2MvdWJzLWh2LW1vbnRobHktbGV0dGVyLTE4LW5vdmVtYmVyLWVuLTIucGRm/ubs-hv-monthly-letter-18-november-en-2.pdf#page=3"
+    },
+    {
+     "label": "高盛",
+     "url": "https://www.goldmansachs.com/insights/articles/global-stocks-expected-to-rally-in-2027-as-earnings-growth-slows/"
+    },
+    {
+     "label": "債市展望",
+     "url": "https://www.goldmansachs.com/insights/goldman-sachs-exchanges/steady-global-economic-growth-in2027-but-risks-tilted-to-downside"
+    },
+    {
+     "label": "貝萊德",
+     "url": "https://www.blackrock.com/us/individual/literature/market-commentary/weekly-investment-commentary-en-us-20261214-the-next-phase-of-the-ai-revolution.pdf#page=4"
+    },
+    {
+     "label": "滙豐",
+     "url": "https://www.privatebanking.hsbc.com/content/dam/privatebanking/gpb/wealth-insights/investment-insights/house-views/2027/2027-investment-outlook-artificial-intelligence-real-returns.pdf#page=6"
+    },
+    {
+     "label": "路透 12/09",
+     "url": "https://www.investing.com/news/economy-news/factboxmajor-brokerages-expect-sp-500-index-to-extend-gains-in-2027-5075763"
+    },
+    {
+     "label": "12/14",
+     "url": "https://www.reuters.com/business/oppenheimer-sees-sp-500-index-hitting-8550-by-end-2027-2026-12-14/"
+    },
+    {
+     "label": "Oppenheimer",
+     "url": "https://www.oppenheimer.com/news-media/2026/market-strategy/12-14-2026"
+    },
+    {
+     "label": "美聯社",
+     "url": "https://apnews.com/article/e3bcc15def76e6735c90f45b11f08d9e"
+    },
+    {
+     "label": "摩根大通",
+     "url": "https://www.jpmorgan.com/insights/global-research/outlook/market-outlook"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "2027年：買股票，不如當債主？",
+   "topic": "2027 Outlook　股債配置",
+   "lead": "12/11 美元投資級公司債殖利率，1–3 年期為 5.44%，7–10 年期為 6.00%。投資人可以這筆收益為基準，衡量持股風險是否值得",
+   "sources": [
+    {
+     "label": "摩根資管圖 29",
+     "url": "https://am.jpmorgan.com/content/dam/jpm-am-aem/global/en/insights/market-insights/investment-outlook-2027.pdf#page=21"
+    },
+    {
+     "label": "FRED 1–3 年",
+     "url": "https://fred.stlouisfed.org/series/BAMLC1A0C13YEY"
+    },
+    {
+     "label": "7–10 年",
+     "url": "https://fred.stlouisfed.org/series/BAMLC4A0C710YEY"
+    },
+    {
+     "label": "瑞銀月報",
+     "url": "https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/2026/weekly-key-messages/_jcr_content/root/contentarea/mainpar/toplevelgrid_1825995/col_2/textimage_copy.1339388264.file/dGV4dD0vY29udGVudC9kYW0vYXNzZXRzL3dtL2dsb2JhbC9kb2MvdWJzLWh2LW1vbnRobHktbGV0dGVyLTE4LW5vdmVtYmVyLWVuLTIucGRm/ubs-hv-monthly-letter-18-november-en-2.pdf#page=3"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "AI 還在成長，股價先見頂？",
+   "topic": "2027 Outlook　AI 資本支出",
+   "lead": "IG 財富管理預估全球 AI 支出增速將從 2027 年的 40% 放慢至 2028 年的 7%。供應商若照原先速度擴廠，毛利率可能承壓",
+   "sources": [
+    {
+     "label": "IG 財富管理 p.7",
+     "url": "https://www.ig.ca/content/dam/ig-wealth-management/en/public-sites/ig/documents/commentaries/ig-2027-market-outlook-explainer-en.pdf#page=7"
+    },
+    {
+     "label": "高盛 11/16",
+     "url": "https://www.goldmansachs.com/insights/articles/global-stocks-expected-to-rally-in-2027-as-earnings-growth-slows/"
+    },
+    {
+     "label": "瑞銀 11/18",
+     "url": "https://www.ubs.com/global/en/wealthmanagement/insights/chief-investment-office/house-view/2026/weekly-key-messages/_jcr_content/root/contentarea/mainpar/toplevelgrid_1825995/col_2/textimage_copy.1339388264.file/dGV4dD0vY29udGVudC9kYW0vYXNzZXRzL3dtL2dsb2JhbC9kb2MvdWJzLWh2LW1vbnRobHktbGV0dGVyLTE4LW5vdmVtYmVyLWVuLTIucGRm/ubs-hv-monthly-letter-18-november-en-2.pdf#page=3"
+    },
+    {
+     "label": "微軟",
+     "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm"
+    },
+    {
+     "label": "Meta",
+     "url": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+    },
+    {
+     "label": "Alphabet",
+     "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm"
+    },
+    {
+     "label": "Amazon",
+     "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm"
+    },
+    {
+     "label": "貝萊德",
+     "url": "https://www.blackrock.com/us/individual/literature/market-commentary/weekly-investment-commentary-en-us-20261214-the-next-phase-of-the-ai-revolution.pdf#page=4"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  },
+  {
+   "title": "AI 投資進入驗收期，誰能撐到最後？",
+   "topic": "2027 Outlook　AI 供應鏈",
+   "lead": "Oracle 因機房提早交付而提前付款。反過來，若通電或驗收延誤，供應商的出貨和收款也可能跟著延後",
+   "sources": [
+    {
+     "label": "Oracle 財報",
+     "url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-announces-Strong-Q2-Results-beating-revenue-guidance-by-nearly-1-billion/default.aspx"
+    },
+    {
+     "label": "凱基 10/30",
+     "url": "https://www.kgi.com.hk/zh-hk/-/media/files/kgishk/research-reports/us-daily/software-indsutry_20261030_tc.pdf#page=4"
+    },
+    {
+     "label": "11/02",
+     "url": "https://www.kgi.com.hk/zh-cn/-/media/files/kgishk/research-reports/tw-reports/it-hardware_20261102_en.pdf#page=1"
+    },
+    {
+     "label": "新光證券",
+     "url": "https://www.skis.com.tw/Report/education/KNW20260826.html"
+    },
+    {
+     "label": "中央社",
+     "url": "https://www.cna.com.tw/news/afe/202610150208.aspx"
+    },
+    {
+     "label": "美國資料中心產業鏈",
+     "url": "https://www.wemakeithere.org/wp-content/uploads/2025/08/AI-Data-Centers-Overview-July-31-2025.pdf#page=23"
+    },
+    {
+     "label": "PIMCO",
+     "url": "https://www.pimco.com/us/en/insights/podcasts/accrued-interest/charting-the-year-ahead"
+    }
+   ],
+   "size": [
+    2400,
+    1351
+   ]
+  }
+ ]
+}

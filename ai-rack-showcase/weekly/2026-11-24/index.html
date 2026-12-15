@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 資金鏈與 Anthropic IPO｜產業週報 2026/11/24</title>
+<meta name="description" content="拆解 AI 公司的資金來源、算力建置與付款承諾，看資金流入與付款的時點是否錯配。另看股債市對 Anthropic 的不同看法、Datasection 下修財測與美國算力管制新規。">
+<meta name="theme-color" content="#07090d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../weekly.css">
+</head>
+<body>
+<!-- 由 scripts/build_weekly.py 產生：文字請改同資料夾的 issue.json，再執行 python scripts/build_weekly.py build -->
+<a class="skip" href="#main">跳到內容</a>
+<header class="bar">
+  <a class="bar__home" href="../../index.html">← AI 產業投資地圖</a>
+  <a class="bar__pdf" href="weekly-2026-11-24.pdf" target="_blank" rel="noopener">PDF</a>
+</header>
+<div class="wrap">
+  <div class="intro">
+    <p class="intro__meta"><b>W48</b><time datetime="2026-11-24">2026/11/24</time></p>
+    <h1>AI 資金鏈與 Anthropic IPO</h1>
+    <p class="intro__sum">拆解 AI 公司的資金來源、算力建置與付款承諾，看資金流入與付款的時點是否錯配。另看股債市對 Anthropic 的不同看法、Datasection 下修財測與美國算力管制新規。</p>
+    <p class="intro__by">Ralph, Dan, Morris</p>
+    <nav aria-label="本期內容">
+      <ol class="toc">
+        <li><a href="#p1"><b>01</b><span>台美股反彈，韓股延續跌勢</span></a></li>
+        <li><a href="#p2"><b>02</b><span>股市看好Anthropic成長，債市在意償債能力</span></a></li>
+        <li><a href="#p3"><b>03</b><span>日本 Datasection 下修財測，美國另收緊算力管制</span></a></li>
+        <li><a href="#p4"><b>04</b><span>AI 資金鏈：資金來源 × 算力建置 × 付款承諾</span></a></li>
+      </ol>
+    </nav>
+  </div>
+  <main id="main">
+    <section class="page" id="p1" aria-labelledby="h1">
+      <div class="page__head"><span class="page__no">01</span><h2 id="h1">上週市場與重大事件</h2></div>
+      <p class="tip">點一下投影片可放大，再拖著看</p>
+      <div class="slide"><button class="slide__btn" type="button" aria-pressed="false" aria-label="放大第 1 頁"><img src="slides/01.webp"
+        srcset="slides/01-m.webp 1200w, slides/01.webp 2400w" sizes="(min-width: 1180px) calc(100vw - 340px), 100vw"
+        width="2400" height="1350" alt="台美股反彈，韓股延續跌勢" decoding="async"></button></div>
+      <details class="src"><summary>資料來源（17）</summary><ul><li><a href="https://www.twse.com.tw/en/indicesReport/MI_5MINS_HIST?date=202611&amp;response=html" target="_blank" rel="noopener noreferrer">證交所｜加權指數日資料</a></li><li><a href="https://indexes.nikkei.co.jp/en/nkave/archives/data?trk=public_post_comment-text" target="_blank" rel="noopener noreferrer">Nikkei｜11/16</a></li><li><a href="https://indexes.nikkei.co.jp/en/nkave/archives/summary?dt=20261120&amp;idx=nk225" target="_blank" rel="noopener noreferrer">Nikkei｜11/20</a></li><li><a href="https://www.jpx.co.jp/english/corporate/about-jpx/calendar/index.html" target="_blank" rel="noopener noreferrer">JPX｜休市日</a></li><li><a href="https://markets.ft.markitdigital.com/data/indices/tearsheet/historical?s=KSPI%3AKSC" target="_blank" rel="noopener noreferrer">FT｜KOSPI 11/16</a></li><li><a href="https://en.yna.co.kr/view/AEN20261123006651320" target="_blank" rel="noopener noreferrer">韓聯社｜KOSPI 11/23</a></li><li><a href="https://apnews.com/article/2e6a9c41b6336e9240c1b01585d20cd4" target="_blank" rel="noopener noreferrer">AP｜11/16 美股收盤</a></li><li><a href="https://apnews.com/article/c10b797a17c2acf37924d834efebe135" target="_blank" rel="noopener noreferrer">AP｜11/20 美股收盤</a></li><li><a href="https://apnews.com/article/fcdf1bad36b4f81c90cbb0f33a2c5704" target="_blank" rel="noopener noreferrer">AP｜11/23 美股收盤</a></li><li><a href="https://www.reuters.com/business/energy/oil-prices-fall-amid-equity-selloff-though-iran-war-attacks-limit-losses-2026-11-23/" target="_blank" rel="noopener noreferrer">Reuters｜布蘭特結算</a></li><li><a href="https://farmbucks.com/futures/energy/brent-crude/price-performance?contract=BZF27" target="_blank" rel="noopener noreferrer">同月布蘭特期貨核對</a></li><li><a href="https://www.investing.com/currencies/xau-usd-historical-data" target="_blank" rel="noopener noreferrer">Investing.com｜XAU/USD 日值</a></li><li><a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&amp;type=daily_treasury_yield_curve" target="_blank" rel="noopener noreferrer">美國財政部｜公債殖利率</a></li><li><a href="https://www.ey.gov.tw/Page/9277F759E41CCD91/d0fe0aab-499a-4477-8f19-2e00989d144d" target="_blank" rel="noopener noreferrer">行政院｜台股穩定措施</a></li><li><a href="https://drive.google.com/file/d/1vkB2usfSz9JSzHUN9XwaJhK7Yr1O7cGw/view" target="_blank" rel="noopener noreferrer">證交所｜融資維持率公告</a></li><li><a href="https://nvidianews.nvidia.com/news/nvidia-board-reinstates-jensen-huang-as-president-ceo-and-board-director" target="_blank" rel="noopener noreferrer">NVIDIA｜黃仁勳復任公告</a></li><li><a href="https://www.reuters.com/world/us/us-business-activity-growth-eases-further-november-survey-shows-2026-11-23/" target="_blank" rel="noopener noreferrer">Reuters｜美國 11 月 PMI 初值</a></li></ul></details>
+    </section>
+    <section class="page" id="p2" aria-labelledby="h2">
+      <div class="page__head"><span class="page__no">02</span><h2 id="h2">Anthropic IPO</h2></div>
+      <div class="slide"><button class="slide__btn" type="button" aria-pressed="false" aria-label="放大第 2 頁"><img src="slides/02.webp"
+        srcset="slides/02-m.webp 1200w, slides/02.webp 2400w" sizes="(min-width: 1180px) calc(100vw - 340px), 100vw"
+        width="2400" height="1350" alt="股市看好Anthropic成長，債市在意償債能力" loading="lazy" decoding="async"></button></div>
+      <details class="src"><summary>資料來源（10）</summary><ul><li><a href="https://www.anthropic.com/news/ipo-close" target="_blank" rel="noopener noreferrer">Anthropic｜IPO 與同步私募交割</a></li><li><a href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm" target="_blank" rel="noopener noreferrer">Anthropic｜SEC 最終招股書</a></li><li><a href="https://finance.yahoo.com/quote/ANT/history/" target="_blank" rel="noopener noreferrer">Yahoo Finance｜ANT 同一商源正式收盤</a></li><li><a href="https://apnews.com/article/fcdf1bad36b4f81c90cbb0f33a2c5704" target="_blank" rel="noopener noreferrer">AP｜11/23 美股收盤</a></li><li><a href="https://www.morningstar.com/business/insights/research/anthropic-ipo-analysis" target="_blank" rel="noopener noreferrer">Morningstar｜Anthropic 估值情境</a></li><li><a href="https://pro.manny-li.com/posts/anthropic-ipo-ksumcmewnqrh" target="_blank" rel="noopener noreferrer">曼報 Pro｜Anthropic IPO</a></li><li><a href="https://fundaai.substack.com/p/deepant-a-history-making-ipo-and" target="_blank" rel="noopener noreferrer">FUNDA｜Anthropic IPO 研究</a></li><li><a href="https://www.wsj.com/finance/investing/anthropic-committed-to-spend-900-billion-wall-street-expects-its-debt-to-be-junk-5514d55d" target="_blank" rel="noopener noreferrer">WSJ｜債券基金經理預期 BB</a></li><li><a href="https://www.ft.com/content/5a310aee-f555-4266-874c-b1b4db20186d" target="_blank" rel="noopener noreferrer">FT｜KBRA 6 月 BB+ 信用評估</a></li><li><a href="https://d1io3yog0oux5.cloudfront.net/_568e702f3f1967445d36a45b704b38d9/athene/db/2271/22574/pdf/Athene%27s_Role_in_Financing_AI-Related_Infrastructure_FINAL.pdf" target="_blank" rel="noopener noreferrer">Athene｜晶片融資與 Broadcom 支持</a></li></ul></details>
+    </section>
+    <section class="page" id="p3" aria-labelledby="h3">
+      <div class="page__head"><span class="page__no">03</span><h2 id="h3">日本個案與美國出口管制</h2></div>
+      <div class="slide"><button class="slide__btn" type="button" aria-pressed="false" aria-label="放大第 3 頁"><img src="slides/03.webp"
+        srcset="slides/03-m.webp 1200w, slides/03.webp 2400w" sizes="(min-width: 1180px) calc(100vw - 340px), 100vw"
+        width="2400" height="1350" alt="日本 Datasection 下修財測，美國另收緊算力管制" loading="lazy" decoding="async"></button></div>
+      <details class="src"><summary>資料來源（8）</summary><ul><li><a href="https://www2.jpx.co.jp/disc/39050/140120261116581693.pdf" target="_blank" rel="noopener noreferrer">Datasection｜11/16 財測修正，頁 1–2</a></li><li><a href="https://quote.nomura.co.jp/nomura/cgi-bin/parser.pl?QCODE=3905%2FT&amp;TEMPLATE=nomura_tp_kabu_01" target="_blank" rel="noopener noreferrer">野村證券｜Datasection 股價</a></li><li><a href="https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23529.htm" target="_blank" rel="noopener noreferrer">Federal Register</a></li><li><a href="https://www.sec.gov/Archives/edgar/data/2118192/000119312526414188/d223752df1.htm" target="_blank" rel="noopener noreferrer">DayOne F-1</a></li><li><a href="https://www.dealstreetasia.com/stories/beyond-the-buyout-data-centre-boom-501673" target="_blank" rel="noopener noreferrer">DealStreetAsia</a></li><li><a href="https://capitaltimes.asia/property/commercial/dayone-johor-data-center-loans-coverage-test-chip-rule/" target="_blank" rel="noopener noreferrer">Capital Times</a></li><li><a href="https://www.bloomberg.com/news/articles/2026-11-17/banks-pause-480-million-chip-loan-tied-to-china-s-bytedance" target="_blank" rel="noopener noreferrer">Bloomberg</a></li><li><a href="https://www.trendforce.com/news/2026/11/20/news-u-s-ai-chip-curbs-hit-southeast-asia-gpu-financing-bytedance-linked-us480m-loan-reportedly-paused/" target="_blank" rel="noopener noreferrer">TrendForce</a></li></ul></details>
+    </section>
+    <section class="page" id="p4" aria-labelledby="h4">
+      <div class="page__head"><span class="page__no">04</span><h2 id="h4">AI 資金鏈</h2></div>
+      <div class="slide"><button class="slide__btn" type="button" aria-pressed="false" aria-label="放大第 4 頁"><img src="slides/04.webp"
+        srcset="slides/04-m.webp 1200w, slides/04.webp 2400w" sizes="(min-width: 1180px) calc(100vw - 340px), 100vw"
+        width="2400" height="1350" alt="AI 資金鏈：資金來源 × 算力建置 × 付款承諾。AI 公司的資金壓力各不相同（債務到期、建置資金、長約付款）；關鍵在於資金流入與付款承諾的時點是否錯配。" loading="lazy" decoding="async"></button></div>
+      <details class="src"><summary>資料來源（6）</summary><ul><li><a href="https://www.macromicro.me/blog/Looking-Ahead-to-2027-Series-3-From-the-Most-Crowded-Transaction-to-the-Number-One-Financial-Risk-Where-is-AI-s-Funding-Chain-Most-Vulnerable" target="_blank" rel="noopener noreferrer">MacroMicro｜AI 資金鏈</a></li><li><a href="https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm" target="_blank" rel="noopener noreferrer">CoreWeave｜SEC 10-Q</a></li><li><a href="https://assets.nebius.com/assets/65994da2-e220-40cd-bb5d-72e9654a237d/SHL.pdf" target="_blank" rel="noopener noreferrer">Nebius Q3 股東信</a></li><li><a href="https://www.oracle.com/news/announcement/oracle-statement-2026-11-20/" target="_blank" rel="noopener noreferrer">Oracle 11/20 聲明</a></li><li><a href="https://abc.xyz/investor/events/event-details/2026/2026-Q3-Earnings-Call-2026-Ujou16CTw9/default.aspx" target="_blank" rel="noopener noreferrer">Alphabet｜Q3 財報電話會議</a></li><li><a href="https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm" target="_blank" rel="noopener noreferrer">Anthropic｜SEC 最終招股書</a></li></ul></details>
+    </section>
+    <nav class="steps" aria-label="其他期數"><span></span><a class="step step--new" href="../2026-12-01/index.html"><small>下一期　2026/12/01</small>算力回本倒數</a></nav>
+    <p class="legal">本週報僅供研究參考，不構成任何投資建議。</p>
+  </main>
+</div>
+<script src="../weekly.js" defer></script>
+</body>
+</html>

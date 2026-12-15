@@ -1,0 +1,58 @@
+{
+ "date": "2026-12-01",
+ "issue": "W49",
+ "title": "算力回本倒數",
+ "summary": "GPU 約三年、機房約九年，回本靠什麼？情境試算與 ECB 點出的 AI 循環融資風險，另看美國 301 對台擬課稅。台韓股市反彈逾一成。",
+ "tags": [
+  "算力投資",
+  "循環融資",
+  "301 關稅"
+ ],
+ "slides": [
+  {
+   "title": "台韓股市反彈逾一成，美股漲幅較小",
+   "topic": "上週市場與重大事件",
+   "lead": "",
+   "sources": [],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "美國 301 對台擬課稅，15% 要看怎麼扣",
+   "topic": "台灣貿易政策",
+   "lead": "",
+   "sources": [],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "GPU 約三年、機房約九年，回本靠什麼？",
+   "topic": "算力投資 1／2｜建造與回收",
+   "lead": "",
+   "sources": [],
+   "size": [
+    2400,
+    1350
+   ]
+  },
+  {
+   "title": "AI 循環融資：需求落空，誰接手付款？",
+   "topic": "算力投資 2／2｜ECB 循環融資",
+   "lead": "ECB 指出，晶片商、AI 實驗室與算力商互為客戶與出資人，租金、訂單與資產估值可能一起走弱。",
+   "sources": [
+    {
+     "label": "ECB 2026/11《金融穩定報告》Box 3，Chart A(a)–(b)、Chart B(b)｜流程圖依 Chart A(b) 重繪",
+     "url": "https://www.ecb.europa.eu/press/financial-stability-publications/fsr/focus/2026/html/ecb.fsrbox202611_03~4fd1449eaa.en.html"
+    }
+   ],
+   "size": [
+    2400,
+    1350
+   ]
+  }
+ ]
+}
