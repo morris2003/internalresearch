@@ -36,11 +36,11 @@
 ## 檔案
 
 ```
+.github/workflows/update-stocks.yml     每天早上自動執行下面的 update-stocks.mjs（在儲存庫最上層，和 ai-rack-showcase/ 並排）
 ai-rack-showcase/
 ├─ index.html                           主頁（單一檔案：樣式、程式都在裡面；Three.js 由 CDN 載入）
 ├─ data/stocks.json                     股價資料（排程每天自動更新，不用手動改）
 ├─ scripts/update-stocks.mjs            抓股價的程式
-├─ .github/workflows/update-stocks.yml  每天早上自動執行上面那支程式
 ├─ .nojekyll                            空檔案：告訴 GitHub Pages 直接發布檔案，不用另外處理
 ├─ README.md                            這份說明
 └─ company/                             公司研究頁
@@ -81,15 +81,16 @@ py -m http.server 8000
      ```
 
    - 不建議用網頁上傳（「uploading an existing file」）：GitHub 網頁一次最多只能上傳 100 個檔案、每個檔案最大 25 MB，而每家公司的 `frames/d`、`frames/m` 各有 192–220 張圖，每個資料夾都要分 3 次以上上傳，全部要二十幾次。真的要用網頁上傳，請一次拖少於 100 個檔案，並逐一確認每個資料夾都傳齊。
-   - `.github` 和 `.nojekyll` 是隱藏檔，也要一起放進去（Mac 的 Finder 要按 `Cmd + Shift + .` 才看得到；上面兩種方式會自動包含）。漏掉 `.github` 的話，股價就不會自動更新。
+   - `.nojekyll` 是隱藏檔，也要一起放進去（Mac 的 Finder 要按 `Cmd + Shift + .` 才看得到；上面兩種方式會自動包含）。
+   - 每日股價的排程檔不在這個資料夾裡，而是在目前儲存庫最上層的 `.github/workflows/update-stocks.yml`（GitHub 只讀最上層的）。照這裡的步驟另外建儲存庫時，請把 `.github` 複製到新儲存庫的最上層，並刪掉檔案裡 `defaults:`、`run:`、`working-directory: ai-rack-showcase` 這三行。漏掉的話，股價就不會自動更新。
 2. 儲存庫 **Settings → Pages**：Source 選 **Deploy from a branch**，Branch 選 `main`、資料夾選 `/ (root)`，按 Save。
    - 請維持這個設定。如果改成「GitHub Actions」，每天自動更新的股價不會被發布出去。
 3. 一兩分鐘後，網址會是 `https://<你的帳號>.github.io/ai-rack-showcase/`。
 4. 啟用每日股價：到儲存庫的 **Actions** 分頁，若看到提示就按下啟用；接著點左側的「更新股價」→ **Run workflow** 手動跑第一次。
 5. 第一次跑完後請確認三件事：
    - 「更新股價」是綠燈。
-   - 幾分鐘內，`https://<你的帳號>.github.io/ai-rack-showcase/data/stocks.json` 的內容有更新。
-   - 如果「有變動才提交」那一步失敗（推送被拒絕），通常是 `main` 分支設了保護規則（要求 Pull Request 或簽章），請到 **Settings → Branches／Rules** 放行。
+   - 幾分鐘內，`https://<你的帳號>.github.io/ai-rack-showcase/data/stocks.json` 的內容有更新（目前的網站是 `https://morris2003.github.io/internalresearch/ai-rack-showcase/data/stocks.json`）。
+   - 如果「有變動才提交」那一步失敗（推送被拒絕），通常是 `main` 分支設了保護規則（要求 Pull Request 或簽章），請到 **Settings → Branches／Rules** 放行；錯誤訊息是 403（Permission denied）的話，到 **Settings → Actions → General → Workflow permissions** 改選 **Read and write permissions**。
 
 ---
 
@@ -296,6 +297,7 @@ newco: {
 ## 股價怎麼更新
 
 - GitHub Actions 每天 **台北時間 07:40** 執行 `scripts/update-stocks.mjs`，資料大約在 08:00 前後就位，結果寫進 `data/stocks.json`，網頁只讀這個檔。
+  - 排程檔是**儲存庫最上層**的 `.github/workflows/update-stocks.yml`，不在 `ai-rack-showcase/` 裡：GitHub 只讀最上層的 `.github/workflows/`，放進子資料夾就不會執行。
   - 時間刻意不設在整點：整點是 GitHub 最忙的時候，排程常被延後幾十分鐘，偶爾還會被跳過。
 - 要追蹤哪些股票，程式會自己讀 `index.html` 裡 `COMPANIES` 的 `ticker`，不用另外設定。
   - `ticker` 前後多了空格，或英文字母用小寫（例如 `'00679b'`），那一檔就不會抓股價；執行的摘要頁會有一行警告，告訴你要改成什麼。
@@ -315,12 +317,12 @@ newco: {
 
 - 興櫃的資料在盤中（09:00～15:00）會一直變動，程式只採用收盤後的資料。盤中手動執行時，興櫃的股價不會變。
 - 上線後第一週，請看一下每天早上那一次執行的摘要頁：興櫃股票的資料日應該是前一個交易日。
-- 如果它每天早上都寫「興櫃今天的資料還沒收盤」而沒有更新，打開 `.github/workflows/update-stocks.yml`，找到 `#- cron: '40 10 * * 1-5'` 這一行，把開頭的 `#` 刪掉；之後週一到週五 18:40 會多抓一次。
+- 如果它每天早上都寫「興櫃今天的資料還沒收盤」而沒有更新，打開儲存庫最上層的 `.github/workflows/update-stocks.yml`，找到 `#- cron: '40 10 * * 1-5'` 這一行，把開頭的 `#` 刪掉；之後週一到週五 18:40 會多抓一次。
 
 **手動更新與在自己電腦上試跑**
 
 - 想立刻更新：到 Actions →「更新股價」→ **Run workflow**。上市的資料要到隔天清晨才會更新，晚上手動執行只會更新上櫃、興櫃。
-- 在自己電腦上看結果（需要 Node.js 20 以上，不用安裝任何套件）。下面第一行只抓資料、印出結果，不會改檔案；第二行可以確認某幾檔股票抓不抓得到，同樣不會改檔案。
+- 在自己電腦上看結果（需要 Node.js 20 以上，不用安裝任何套件；指令在 `ai-rack-showcase/` 資料夾裡執行）。下面第一行只抓資料、印出結果，不會改檔案；第二行可以確認某幾檔股票抓不抓得到，同樣不會改檔案。
 
 ```bash
 node scripts/update-stocks.mjs --dry-run

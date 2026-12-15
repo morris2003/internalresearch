@@ -1,13 +1,17 @@
-# 每天早上自動更新股價（data/stocks.json）
+# 每天早上自動更新股價（ai-rack-showcase/data/stocks.json）
 #
-# 做的事：執行 scripts/update-stocks.mjs → 檔案有變動才提交並推回儲存庫。
+# 這個檔案一定要放在儲存庫最上層的 .github/workflows/：GitHub 只讀那裡，放在子資料夾裡不會執行。
+# 網站本身在子資料夾 ai-rack-showcase/，所以下面的指令都在那個資料夾裡執行（見 defaults）。
+#
+# 做的事：執行 ai-rack-showcase/scripts/update-stocks.mjs → 檔案有變動才提交並推回儲存庫。
 # 也可以到儲存庫的 Actions 頁面，選「更新股價」→「Run workflow」手動執行一次。
 #
 # 前提：儲存庫的 Settings → Pages → Source 必須選「Deploy from a branch」。
-#   • 網頁只讀 data/stocks.json。選這個設定時，網站的內容就是分支上的檔案，
+#   • 網頁只讀 ai-rack-showcase/data/stocks.json。選這個設定時，網站的內容就是分支上的檔案，
 #     這裡推上去的新資料才會出現在網站上。
 #   • 這一點還沒有在真正的儲存庫上驗證過。第一次跑出新的提交之後，請打開
-#     https://<帳號>.github.io/<儲存庫名稱>/data/stocks.json，確認 updatedAt 變成新的時間。
+#     https://morris2003.github.io/internalresearch/ai-rack-showcase/data/stocks.json，
+#     確認 updatedAt 變成新的時間。
 #   • Source 如果選的是「GitHub Actions」：GitHub 規定，工作流程自己推送的提交不會再啟動
 #     其他工作流程，網站就不會跟著更新。
 #
@@ -28,7 +32,7 @@ on:
     #- cron: '40 10 * * 1-5'
   workflow_dispatch:
 
-# 需要寫入權限，才能把更新後的 data/stocks.json 推回儲存庫
+# 需要寫入權限，才能把更新後的 ai-rack-showcase/data/stocks.json 推回儲存庫
 permissions:
   contents: write
 
@@ -43,6 +47,11 @@ jobs:
     runs-on: ubuntu-latest
     # 正常一分鐘內做完；交易所很慢時程式會自己重試，最久約 7 分鐘
     timeout-minutes: 15
+    # 網站所在的資料夾。下面每個 run 都在這裡執行，所以指令裡的路徑都是相對於這個資料夾；
+    # 資料夾改名或搬家時只要改這一行（再加上面註解裡的路徑）。
+    defaults:
+      run:
+        working-directory: ai-rack-showcase
     steps:
       - name: 取出儲存庫
         uses: actions/checkout@v7
