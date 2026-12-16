@@ -43,7 +43,7 @@ ai-rack-showcase/
 ├─ scripts/update-stocks.mjs            抓股價的程式
 ├─ .nojekyll                            空檔案：告訴 GitHub Pages 直接發布檔案，不用另外處理
 ├─ README.md                            這份說明
-├─ weekly/                              產業週報：一期一個資料夾（閱讀頁、投影片圖、PDF、issue.json）
+├─ weekly/                              產業週報：一期一個資料夾（投影片、短版與詳細版報告的閱讀頁、PDF、issue.json）
 ├─ scripts/build_weekly.py              把週報簡報（.pptx）變成上面的一期，並更新首頁清單
 └─ company/                             公司研究頁
    ├─ membrane/                         膜淨材料（index.html、封面圖、frames/ 序列圖、rt/ 即時運算場景）
@@ -173,14 +173,15 @@ newco: {
 
 ### 3. 新增一期產業週報
 
-把簡報（`.pptx`）交給 `scripts/build_weekly.py`，它會轉成閱讀頁、投影片圖與 PDF，放進 `weekly/<日期>/`，並更新首頁的週報清單。檔名開頭的 8 位數字當作日期（沒有的話加 `--date 2026-12-15`），期數自動用 ISO 週數（`W51`）：
+把簡報（`.pptx`，或已經轉好的 `.pdf`）交給 `scripts/build_weekly.py`，它會轉成閱讀頁、投影片圖與 PDF，放進 `weekly/<日期>/`，並更新首頁的週報清單。檔名開頭的 8 位數字當作日期（沒有的話加 `--date 2026-12-15`），期數自動用 ISO 週數（`W51`）：
 
 ```bash
 python scripts/build_weekly.py add "20261215投資周報.pptx" --title "本週標題" --summary "一句話重點" --tags "標籤一,標籤二"
 ```
 
-- 第一次使用前先安裝：`python -m pip install python-pptx pymupdf pillow`。轉檔用電腦上的 WPS Office 或 PowerPoint（Windows），版面才會和簡報一致。
-- 只想改標題、摘要、標籤或資料來源：改 `weekly/<日期>/issue.json`，再執行 `python scripts/build_weekly.py build`。簡報有改就再跑一次 `add`，沒寫的欄位沿用原本的。
+- 有文字報告時加上 `--brief "短版.docx"`、`--detail "詳細版.docx"`（可以只給一份），頁面上會出現「投影片／短版／詳細版」的切換，報告是網頁版，另附 PDF。報告的章節要用「01　章節名稱」開頭、標題用 Word 的標題 1／標題 2，和 12/15 那期一樣。
+- 第一次使用前先安裝：`python -m pip install python-pptx python-docx pymupdf pillow`。簡報轉檔用電腦上的 WPS Office 或 PowerPoint（Windows），Word 報告轉檔用 LibreOffice，版面和頁數才會和原稿一致。
+- 只想改標題、摘要、標籤或資料來源：改 `weekly/<日期>/issue.json`（報告內文改 `brief.part.html`、`detail.part.html`），再執行 `python scripts/build_weekly.py build`。簡報有改就再跑一次 `add`，沒寫的欄位沿用原本的。
 - 每頁下方的「資料來源」取自投影片上的連結；投影片沒有連結時，才取備忘稿裡「名稱＋網址」的那幾行。備忘稿的其他文字與原始 `.pptx` 都不會放上網站。
 
 放在別處的週報也可以手動加：在 `WEEKLY_REPORTS` 裡 `@weekly-build:end` 下面加一筆。畫面會依日期排序；`url` 留空會顯示「即將發布」。

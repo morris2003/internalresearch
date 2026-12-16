@@ -1,4 +1,4 @@
-// 產業週報閱讀頁：點投影片放大／縮回，目錄標出目前這一頁。沒有這支程式時頁面照樣能讀。
+// 產業週報閱讀頁：點投影片放大／縮回，目錄標出目前這一頁（報告則是這一節）。沒有這支程式時頁面照樣能讀。
 (() => {
   'use strict';
 
@@ -24,14 +24,22 @@
     });
   }
 
+  /* 目錄比畫面長時，讓目前這一項留在看得到的地方（只捲左欄，不動整頁） */
+  const rail = document.querySelector('.intro');
+  const keepVisible = (a) => {
+    if (rail.scrollHeight <= rail.clientHeight + 1) return;
+    const r = rail.getBoundingClientRect(), b = a.getBoundingClientRect();
+    if (b.top < r.top + 60 || b.bottom > r.bottom - 60) rail.scrollTop += b.top - r.top - r.height / 2;
+  };
   const links = new Map([...document.querySelectorAll('.toc a')].map((a) => [a.hash.slice(1), a]));
   if (!('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) {
       if (!en.isIntersecting) continue;
       for (const a of links.values()) a.removeAttribute('aria-current');
-      links.get(en.target.id)?.setAttribute('aria-current', 'true');
+      const a = links.get(en.target.id);
+      if (a) { a.setAttribute('aria-current', 'true'); keepVisible(a); }
     }
   }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('.page').forEach((s) => io.observe(s));
+  document.querySelectorAll('.page, .sec[id]').forEach((s) => io.observe(s));
 })();
