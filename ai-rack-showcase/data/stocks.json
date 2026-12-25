@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T03:41:52Z",
+  "updatedAt": "2026-12-25T03:22:02Z",
   "source": "TWSE OpenAPI、TPEx OpenAPI",
   "quotes": {
     "3260": {
@@ -7,49 +7,49 @@
       "market": "上櫃",
       "priceLabel": "收盤價",
       "close": 338,
-      "change": -4,
-      "changePct": -1.17,
-      "open": 337.5,
-      "high": 345,
-      "low": 335,
-      "volume": 13957824,
-      "date": "2026-12-23"
+      "change": 0,
+      "changePct": 0,
+      "open": 338,
+      "high": 348,
+      "low": 326.5,
+      "volume": 12086958,
+      "date": "2026-12-24"
     },
     "3595": {
       "name": "山太士",
       "market": "興櫃",
       "priceLabel": "成交均價",
-      "close": 473.58,
-      "change": -15.2,
-      "changePct": -3.11,
-      "high": 510,
-      "low": 450.5,
-      "volume": 289692,
-      "date": "2026-12-23"
+      "close": 437.79,
+      "change": -35.79,
+      "changePct": -7.56,
+      "high": 473.5,
+      "low": 428,
+      "volume": 582624,
+      "date": "2026-12-24"
     },
     "3644": {
       "name": "凌嘉科",
       "market": "興櫃",
       "priceLabel": "成交均價",
-      "close": 298.68,
-      "change": -7.62,
-      "changePct": -2.49,
-      "high": 305,
-      "low": 294,
-      "volume": 61782,
-      "date": "2026-12-23"
+      "close": 298.76,
+      "change": 0.08,
+      "changePct": 0.03,
+      "high": 301,
+      "low": 293,
+      "volume": 43198,
+      "date": "2026-12-24"
     },
     "4573": {
       "name": "高明鐵",
       "market": "興櫃",
       "priceLabel": "成交均價",
-      "close": 334.02,
-      "change": -17.35,
-      "changePct": -4.94,
-      "high": 346.5,
-      "low": 323,
-      "volume": 394772,
-      "date": "2026-12-23"
+      "close": 330.4,
+      "change": -3.62,
+      "changePct": -1.08,
+      "high": 343,
+      "low": 324,
+      "volume": 279200,
+      "date": "2026-12-24"
     }
   }
 }
